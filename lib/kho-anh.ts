@@ -1,11 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { TREN_WORKERS } from './moi-truong';
+import { duLieu, TREN_WORKERS } from './moi-truong';
 import { LoiNghiepVu } from './nghiep-vu';
 
 /** Ảnh hàng hóa nằm ngoài mã nguồn: trong .data/anh khi chạy trên máy, trong bucket công khai "anh" của Supabase Storage khi có SUPABASE_URL. */
-export const THU_MUC_ANH = path.join(/*turbopackIgnore: true*/ process.cwd(), '.data', 'anh');
+export const THU_MUC_ANH = duLieu('anh');
 export const LOAI: Record<string, string> = { webp: 'image/webp', jpg: 'image/jpeg', png: 'image/png' };
 export const tenAnhHopLe = (t: string) => /^[a-z0-9-]+\.(webp|jpg|png)$/.test(t);
 

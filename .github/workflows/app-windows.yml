@@ -1,0 +1,59 @@
+# Mỗi lần đẩy code: kiểm thử, đóng gói app Windows, cài và chạy thử trên Windows, rồi phát hành. App đã cài tự tải bản này.
+name: App Windows
+on:
+  push:
+    branches: [claude/project-thread-1hqbeg]
+    paths-ignore: ['**.md', 'docs/**', 'chay-tiem.bat']
+  workflow_dispatch:
+concurrency: { group: app-windows, cancel-in-progress: true }
+permissions: { contents: write }
+jobs:
+  dong-goi:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env: { PYVY_DONG_GOI: '1', NEXT_TELEMETRY_DISABLED: '1' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - run: npm ci
+      - run: npm test
+      - run: npm run typecheck
+      - run: npm run build
+      - name: Đóng gói
+        working-directory: may-tinh
+        shell: bash
+        run: |
+          npm ci
+          node gom.mjs
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version
+          npx electron-builder --win nsis --x64 --publish never
+      - name: Cài và chạy thử
+        shell: pwsh
+        run: |
+          Start-Process -Wait -FilePath "may-tinh\ra\PyVy-Mart-cai-dat.exe" -ArgumentList '/S'
+          Stop-Process -Name 'PyVy Mart' -Force -ErrorAction SilentlyContinue
+          Start-Sleep 2
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'PyVy Mart.exe' | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $exe) { throw 'Khong thay app sau khi cai' }
+          New-Item -ItemType Directory -Force thu | Out-Null
+          $env:PYVY_THU = (Resolve-Path thu).Path
+          foreach ($lan in 1, 2) {
+            Remove-Item thu\ket-qua.json -ErrorAction SilentlyContinue
+            $p = Start-Process -PassThru -FilePath $exe
+            if (-not $p.WaitForExit(120000)) { $p.Kill(); Get-Content thu\app\nhat-ky.txt; throw 'App khong tu thoat' }
+            Get-Content thu\app\nhat-ky.txt
+            $k = Get-Content thu\ket-qua.json -Encoding utf8 | ConvertFrom-Json
+            $k | Format-List
+            if (-not $k.ok) { throw "Chay thu lan $lan khong dat" }
+          }
+          if (-not (Test-Path "$([Environment]::GetFolderPath('Desktop'))\PyVy Mart.lnk")) { throw 'Thieu bieu tuong tren man hinh' }
+      - name: Giữ hình chạy thử
+        if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: chay-thu, path: 'thu/*.*', if-no-files-found: ignore }
+      - name: Phát hành
+        working-directory: may-tinh
+        shell: bash
+        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        run: gh release create "v1.0.${{ github.run_number }}" ra/PyVy-Mart-cai-dat.exe ra/PyVy-Mart-cai-dat.exe.blockmap ra/latest.yml --target "$GITHUB_SHA" --title "PyVy Mart 1.0.${{ github.run_number }}" --notes "Tải PyVy-Mart-cai-dat.exe rồi mở để cài trên Windows 10 hoặc 11."

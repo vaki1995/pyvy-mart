@@ -8,7 +8,11 @@ Một hệ thống cho cả tiệm, dùng chung một kho dữ liệu:
 | `/quan-ly` | Chủ tiệm, nhân viên | Quầy bán nhiều đơn, pha chế, đơn hàng, đổi trả, ca làm, hàng hóa, đồ uống, kho, nhập hàng, khách, điểm, voucher, báo cáo, mẫu in |
 | `/man-hinh-khach?ma=…` | Màn hình quay về phía khách | Món đang mua, tổng tiền, mã VietQR. Lấy địa chỉ bằng nút Màn hình khách ở quầy |
 
-## Chạy trên máy Windows
+## App Windows
+
+Tải `PyVy-Mart-cai-dat.exe` ở [bản phát hành mới nhất](https://github.com/vaki1995/pyvy-mart/releases/latest) rồi mở để cài. Không cần cài Node.js hay git. App tự tìm dữ liệu cũ của `chay-tiem.bat` và hỏi có dùng tiếp không, tự báo khi có bản mới, và sao lưu dữ liệu trước khi lên bản. Mỗi lần đẩy code, [GitHub Actions](.github/workflows/app-windows.yml) kiểm thử, cài thử trên Windows rồi phát hành bản mới. Mã app nằm trong `may-tinh/`.
+
+## Chạy bằng chay-tiem.bat
 
 1. Cài [Node.js](https://nodejs.org) bản LTS 22 trở lên.
 2. Nhấp đúp `chay-tiem.bat`. Lần đầu mất vài phút để cài và nhập hàng hóa mẫu (nếu có thư mục `du-lieu`).

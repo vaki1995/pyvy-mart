@@ -1,0 +1,26 @@
+{
+  "name": "pyvy-mart-may-tinh",
+  "productName": "PyVy Mart",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PyVy's Mart, quản lý tiệm trên Windows",
+  "author": "PyVy's Mart",
+  "main": "main.cjs",
+  "scripts": {
+    "gom": "node gom.mjs",
+    "start": "electron .",
+    "dong-goi": "electron-builder --win nsis --x64"
+  },
+  "dependencies": { "electron-updater": "6.8.11" },
+  "devDependencies": { "electron": "45.8.3", "electron-builder": "26.18.0" },
+  "build": {
+    "appId": "vn.pyvymart.quanly",
+    "directories": { "output": "ra" },
+    "files": ["main.cjs", "cho.html"],
+    "extraResources": [{ "from": "tiem", "to": "tiem", "filter": ["**/*"] }, { "from": "tiem/node_modules", "to": "tiem/node_modules", "filter": ["**/*"] }, { "from": "tiem/.next/node_modules", "to": "tiem/.next/node_modules", "filter": ["**/*"] }],
+    "electronLanguages": ["vi", "en-US"],
+    "win": { "icon": "../public/icon/ql-512.png", "artifactName": "PyVy-Mart-cai-dat.${ext}" },
+    "nsis": { "oneClick": true, "perMachine": false, "createDesktopShortcut": "always", "shortcutName": "PyVy Mart", "runAfterFinish": true, "deleteAppDataOnUninstall": false },
+    "publish": { "provider": "github", "owner": "vaki1995", "repo": "pyvy-mart", "releaseType": "release" }
+  }
+}

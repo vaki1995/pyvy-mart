@@ -1,6 +1,6 @@
 import { readFile, readdir, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { TREN_WORKERS } from './moi-truong';
+import { duLieu, TREN_WORKERS } from './moi-truong';
 
 export type Row = Record<string, any>;
 export interface Tx {
@@ -102,7 +102,7 @@ export function getDb(): Promise<Db> {
   g.__pyvyDb ??= (async () => {
     if (TREN_WORKERS) return openWorkers();
     const url = process.env.DATABASE_URL;
-    const db = url ? await openServer(url) : await openEmbedded(path.join(/*turbopackIgnore: true*/ process.cwd(), '.data', 'pg'));
+    const db = url ? await openServer(url) : await openEmbedded(duLieu('pg'));
     await migrate(db);
     return db;
   })().catch((e) => {
