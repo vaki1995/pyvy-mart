@@ -1,12 +1,12 @@
 import 'server-only';
 import { getDb } from './db';
 import { cumTu, tuKhoa, xepTim, xepViTri } from './doc-bang';
-import { docTuyChon, type NhomTuyChon } from './nghiep-vu';
+import { docTuyChon, QUA_HAN, type NhomTuyChon } from './nghiep-vu';
 
 export type MonWeb = { id: number; name: string; unit: string; price: number; stock: number; image_url: string; kind: 'hang' | 'nuoc'; nhom: string | null; tuyChon: NhomTuyChon[] };
-/** Món khách được thấy: đã bật trên web, còn bán; hàng tạp hóa phải còn trong kho. */
-export const BAN_WEB = `p.active and p.online and (p.kind='nuoc' or (p.kind='hang' and p.stock > 0))`;
-const COT = `p.id, p.name, p.unit, p.price, least(p.stock, 99) stock, p.image_url, p.kind, c.name nhom`;
+/** Món khách được thấy: đã bật trên web, còn bán; hàng tạp hóa phải còn hàng chưa quá hạn. */
+export const BAN_WEB = `p.active and p.online and (p.kind='nuoc' or (p.kind='hang' and p.stock > ${QUA_HAN}))`;
+const COT = `p.id, p.name, p.unit, p.price, least(p.stock - ${QUA_HAN}, 99) stock, p.image_url, p.kind, c.name nhom`;
 async function kem(r: MonWeb[]) {
   const n = r.filter((m) => m.kind === 'nuoc').map((m) => m.id), tc = n.length ? await docTuyChon(await getDb(), n) : null;
   return r.map((m) => ({ ...m, tuyChon: tc?.get(m.id) ?? [] }));

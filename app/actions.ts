@@ -80,7 +80,7 @@ export async function luuHang(id: number | null, _: KQ, f: FormData): Promise<KQ
     moiId = await nv.luuHang(db, id, { barcode: s(f, 'barcode'), name: s(f, 'name'), unit: s(f, 'unit'), brand: s(f, 'brand'), categoryId: cat, price: soN(f, 'price') ?? 0, cost: soN(f, 'cost') ?? 0, minStock: soN(f, 'minStock') ?? 0, imageUrl, description: s(f, 'description'), online: f.has('online'), active: f.has('active'), kind: ['nuoc', 'nguyen_lieu'].includes(s(f, 'kind')) ? (s(f, 'kind') as nv.Loai) : 'hang' }, soN(f, 'stock') ?? 0, u.id);
     moi();
   });
-  if (!r.loi && !id) redirect(`/quan-ly/hang-hoa/${moiId}`);
+  if (!r.loi && !id) redirect(`/quan-ly/${['nuoc', 'nguyen_lieu'].includes(s(f, 'kind')) ? 'do-uong' : 'hang-hoa'}/${moiId}`);
   return r;
 }
 export async function kiemKe(id: number, _: KQ, f: FormData) {
@@ -93,8 +93,10 @@ export async function kiemKe(id: number, _: KQ, f: FormData) {
   });
 }
 export async function haoHut(id: number, _: KQ, f: FormData) {
-  return chay(async () => { const u = await canDangNhap(); await nv.haoHut(await getDb(), id, soN(f, 'qty') ?? 0, s(f, 'note'), u.id); moi(); return 'Đã trừ kho.'; });
+  return chay(async () => { const u = await canDangNhap(); await nv.haoHut(await getDb(), id, soN(f, 'qty') ?? 0, s(f, 'note'), u.id, Number(s(f, 'lot')) || undefined); moi(); return 'Đã trừ kho.'; });
 }
+export async function ghiHan(id: number, _: KQ, f: FormData) { return chay(async () => { await canDangNhap(); await nv.ghiHan(await getDb(), id, soN(f, 'qty') ?? 0, s(f, 'han')); moi(); return 'Đã ghi hạn dùng.'; }); }
+export async function suaHan(lot: number, _: KQ, f: FormData) { return chay(async () => { await canDangNhap(); await nv.suaHan(await getDb(), lot, s(f, 'han')); moi(); return 'Đã sửa hạn dùng.'; }); }
 export async function nhapFile(_: KQ, f: FormData) {
   return chay(async () => {
     const u = await canChuTiem(), file = f.get('file');
@@ -125,8 +127,8 @@ export async function huyPhieuNhap(id: number, _: KQ) { return chay(async () => 
 export async function traNcc(id: number, _: KQ, f: FormData) { return chay(async () => { await canChuTiem(); await nv.traNhaCungCap(await getDb(), id, soN(f, 'amount') ?? 0); moi(); return 'Đã ghi tiền trả.'; }); }
 
 // Đơn hàng
-const COT_MON = `p.id, p.name, p.unit, p.price, p.stock, p.image_url, p.barcode, p.kind, c.name nhom`;
-export type MonTim = { id: number; name: string; unit: string; price: number; cost: number; stock: number; image_url: string; barcode: string | null; kind: nv.Loai; nhom: string | null; tuyChon: nv.NhomTuyChon[] };
+const COT_MON = `p.id, p.name, p.unit, p.price, p.stock, p.image_url, p.barcode, p.kind, c.name nhom, (select to_char(min(l.expires_on),'YYYY-MM-DD') from lots l where l.product_id=p.id and l.qty > 0) han`;
+export type MonTim = { id: number; name: string; unit: string; price: number; cost: number; stock: number; image_url: string; barcode: string | null; kind: nv.Loai; nhom: string | null; han: string | null; tuyChon: nv.NhomTuyChon[] };
 async function kemTuyChon(r: MonTim[]) {
   const nuoc = r.filter((m) => m.kind === 'nuoc').map((m) => m.id), tc = nuoc.length ? await nv.docTuyChon(await getDb(), nuoc) : null;
   return r.map((m) => ({ ...m, tuyChon: tc?.get(m.id) ?? [] }));
@@ -196,7 +198,19 @@ export async function traTienPhieuDoi(id: number, cach: 'tien_mat' | 'chuyen_kho
 
 // Quầy nước
 export async function chuyenPhaChe(id: number, tu: 'cho' | 'dang_pha') { return chay(async () => { await canDangNhap(); await nv.chuyenPhaChe(await getDb(), id, tu); moi(); }); }
-export async function luuCongThuc(id: number, groups: number[], ct: { id: number; qty: number }[]) { return chay(async () => { await canChuTiem(); await nv.luuCongThuc(await getDb(), id, groups, ct); moi(); return 'Đã lưu tùy chọn và công thức.'; }); }
+export async function luuCongThuc(id: number, groups: number[], ct: { id: number; qty: number }[], cachPha: string) { return chay(async () => { await canChuTiem(); await nv.luuCongThuc(await getDb(), id, groups, ct, cachPha); moi(); return 'Đã lưu công thức.'; }); }
+/** Thêm nguyên liệu ngay trong lúc viết công thức. Giá vốn tính từ giá mua một bao, một chai. */
+export async function themNguyenLieu(d: { name: string; unit: string; giaMua: number; luong: number }): Promise<{ loi: string } | { nl: { id: number; name: string; unit: string; cost: number } }> {
+  let nl: { id: number; name: string; unit: string; cost: number } | undefined;
+  const r = await chay(async () => {
+    const u = await canChuTiem(), name = d.name.trim(), unit = d.unit.trim(), cost = d.giaMua > 0 && d.luong > 0 ? Math.round(d.giaMua / d.luong) : 0, db = await getDb();
+    if (!name || !unit) throw new nv.LoiNghiepVu('Nguyên liệu cần có tên và đơn vị.');
+    if ((await db.q(`select 1 from products where kind='nguyen_lieu' and active and lower(name)=lower($1)`, [name])).length) throw new nv.LoiNghiepVu(`${name} đã có trong danh sách nguyên liệu.`);
+    nl = { id: await nv.luuHang(db, null, { name, unit, price: 0, cost, minStock: 0, kind: 'nguyen_lieu' }, 0, u.id), name, unit, cost };
+    moi();
+  });
+  return nl ? { nl } : { loi: r.loi ?? 'Chưa thêm được.' };
+}
 export async function luuNhomTuyChon(id: number | null, g: nv.NhomMoi) { return chay(async () => { await canChuTiem(); await nv.luuNhomTuyChon(await getDb(), id, g); moi(); return `Đã lưu ${g.name}.`; }); }
 
 // Ca làm
@@ -254,7 +268,7 @@ export async function luuCachBan(_: KQ, f: FormData) {
     await canChuTiem();
     const db = await getDb(), tt: ThongTin = { ten: s(f, 'ten').slice(0, 60), diaChi: s(f, 'diaChi').slice(0, 200), sdt: nv.chuanSdt(s(f, 'sdt')).slice(0, 15), sdtNuoc: nv.chuanSdt(s(f, 'sdtNuoc')).slice(0, 15) };
     if (!tt.ten || !tt.sdt) throw new nv.LoiNghiepVu('Tiệm cần có tên và số điện thoại.');
-    await nv.luuCaiDat(db, { ...(await nv.docCaiDat(db)), phiGiao: soN(f, 'phiGiao') ?? 0, mienPhiTu: soN(f, 'mienPhiTu') ?? 0, banAm: f.has('banAm'), nvGiamGia: f.has('nvGiamGia'), nhanDonWeb: f.has('nhanDonWeb'), gioTiem: [s(f, 'moTiem'), s(f, 'dongTiem')], gioNuoc: [s(f, 'moNuoc'), s(f, 'dongNuoc')] });
+    await nv.luuCaiDat(db, { ...(await nv.docCaiDat(db)), phiGiao: soN(f, 'phiGiao') ?? 0, mienPhiTu: soN(f, 'mienPhiTu') ?? 0, banAm: f.has('banAm'), nvGiamGia: f.has('nvGiamGia'), nhanDonWeb: f.has('nhanDonWeb'), baoHan: soN(f, 'baoHan') ?? 10, gioTiem: [s(f, 'moTiem'), s(f, 'dongTiem')], gioNuoc: [s(f, 'moNuoc'), s(f, 'dongNuoc')] });
     await nv.ghiCaiDat(db, 'thong_tin', tt);
     moi();
   });

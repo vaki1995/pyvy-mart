@@ -1,4 +1,5 @@
 'use client';
+import { maRieng } from '@/lib/ma-rieng';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import { layO, taoDon, themKhachNhanh, timKhach, tinhThu, type MonTim } from '@/app/actions';
@@ -22,7 +23,7 @@ type Xong = { id: number; thoi: number; nuoc: boolean };
 export type NhomHang = { id: number; name: string; kind: string };
 
 const LUU = 'pyvy-quay-1', GHI_CHU = ['Lấy hàng mới nhất', 'Gói riêng', 'Không lấy túi', 'Ướp lạnh'];
-const ma = () => crypto.randomUUID().replace(/-/g, '');
+const ma = () => maRieng();
 const n = (s: string) => Number(s.replace(/\D/g, '').slice(0, 9)) || 0;
 const donMoi = (so: number): Don => ({ key: ma(), so, dong: [], giao: false, khach: null, noi: '', note: '', ma: '', diem: 0, tra: 'tien_mat', dua: 0, ck: 0, ckNote: '', pt: 0, ptNote: '', doi: null });
 const giaGoc = (d: Dong) => d.mon.price + giaTuyChon(d.mon.tuyChon, d.chon), giaBan = (d: Dong) => d.gia ?? giaGoc(d);

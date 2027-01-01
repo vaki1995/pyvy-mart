@@ -50,3 +50,7 @@ Website và trang quản lý đều cài được thành app (PWA) từ trình d
 ## Website khi nào hiện món
 
 Món được bật "Hiện trên app và website", đang bán, và còn hàng trong kho. Đồ uống không cần tồn kho. Bật nhiều món một lần ở Hàng hóa.
+
+**Hạn dùng:** ghi ngay trong phiếu nhập, mỗi lô một dòng. Trang Hạn dùng báo lô sắp hết hạn (số ngày báo trước nằm trong Cài đặt). Máy trừ hàng chưa ghi hạn trước, rồi tới lô gần hạn nhất. Website không bán lô đã quá hạn.
+
+**Website và app của khách:** mở `http://localhost:3000`, hoặc xem trước trong Quản lý, mục Website và app.

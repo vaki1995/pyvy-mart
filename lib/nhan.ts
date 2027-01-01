@@ -16,5 +16,9 @@ const dt = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour
 const d = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' });
 export const luc = (x: Date | string) => dt.format(new Date(x));
 export const ngay = (x: Date | string) => d.format(new Date(x));
+/** '2027-03-31' → '31/03/2027' */
+export const ngayHan = (h: string) => h.split('-').reverse().join('/');
+/** Nhãn số ngày còn lại của hạn dùng. */
+export const conHan = (n: number) => (n < 0 ? `Quá hạn ${-n} ngày` : n === 0 ? 'Hết hạn hôm nay' : `Còn ${n} ngày`);
 export const so = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 export { tien } from './nghiep-vu';

@@ -41,6 +41,10 @@ if exist du-lieu\cai-dat.json call npm run nhap-cai-dat -- du-lieu/cai-dat.json 
 call npm run build || (pause & exit /b 1)
 >.data\phien-ban.txt echo %BAN%
 :chay
+echo.
+echo   Quan ly tiem:          http://localhost:%PORT%/quan-ly
+echo   Website cua khach:     http://localhost:%PORT%
+echo.
 start "" cmd /c "timeout /t 4 >nul & start http://localhost:%PORT%/quan-ly"
 call npm start
 pause

@@ -21,6 +21,8 @@ export type CaiDat = {
   gioTiem: [string, string];
   gioNuoc: [string, string];
   nhanDonWeb: boolean;
+  /** Báo trước bao nhiêu ngày khi có lô sắp hết hạn. */
+  baoHan: number;
   tichDiem: { bat: boolean; dongMoiDiem: number; giaTriDiem: number; doiToiThieu: number; toiDaPhanTram: number; hang: Hang[] };
 };
 export const MAC_DINH: CaiDat = {
@@ -31,6 +33,7 @@ export const MAC_DINH: CaiDat = {
   gioTiem: ['08:00', '21:00'],
   gioNuoc: ['08:00', '21:00'],
   nhanDonWeb: true,
+  baoHan: 10,
   tichDiem: {
     bat: true,
     dongMoiDiem: 10000,
@@ -52,6 +55,7 @@ export async function docCaiDat(t: Tx): Promise<CaiDat> {
 export async function luuCaiDat(t: Tx, c: CaiDat) {
   const d = c.tichDiem;
   if (![c.phiGiao, c.mienPhiTu, d.dongMoiDiem, d.giaTriDiem, d.doiToiThieu, d.toiDaPhanTram].every((n) => Number.isInteger(n) && n >= 0)) loi('Các số phải là số nguyên không âm.');
+  if (!Number.isInteger(c.baoHan) || c.baoHan < 1 || c.baoHan > 365) loi('Số ngày báo trước hạn dùng phải từ 1 đến 365.');
   if (d.dongMoiDiem < 1) loi('Số tiền để được 1 điểm phải lớn hơn 0.');
   if (d.toiDaPhanTram > 100) loi('Điểm chỉ trả được tối đa 100% đơn.');
   if (d.hang[0]?.tu !== 0) loi('Hạng đầu tiên phải bắt đầu từ 0đ.');
@@ -84,9 +88,27 @@ export const xepHang = (chiTieu: number, hang: Hang[]) => [...hang].reverse().fi
 
 // ---------- Tồn kho ----------
 type LoaiKho = 'nhap' | 'ban' | 'huy_don' | 'kiem_ke' | 'hao_hut' | 'dau_ky' | 'tra_hang';
-async function ghiKho(t: Tx, id: number, qty: number, kind: LoaiKho, o: { order?: number; purchase?: number; note?: string; user?: number | null } = {}) {
+export const HOM_NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
+/** Số hàng đã quá hạn của món p. Website không bán phần này. */
+export const QUA_HAN = `coalesce((select sum(l.qty) from lots l where l.product_id=p.id and l.qty > 0 and l.expires_on < ${HOM_NAY}),0)::int`;
+/** han: nhập thành lô có hạn. lot: trừ đúng lô này. */
+async function ghiKho(t: Tx, id: number, qty: number, kind: LoaiKho, o: { order?: number; purchase?: number; note?: string; user?: number | null; han?: string | null; lot?: number } = {}) {
   const [p] = await t.q<{ stock: number }>('update products set stock = stock + $2, updated_at = now() where id = $1 returning stock', [id, qty]);
-  await t.q('insert into stock_moves (product_id, qty, balance, kind, order_id, purchase_id, note, user_id) values ($1,$2,$3,$4,$5,$6,$7,$8)', [id, qty, p.stock, kind, o.order ?? null, o.purchase ?? null, o.note ?? '', o.user ?? null]);
+  const [m] = await t.q<{ id: number }>('insert into stock_moves (product_id, qty, balance, kind, order_id, purchase_id, note, user_id) values ($1,$2,$3,$4,$5,$6,$7,$8) returning id', [id, qty, p.stock, kind, o.order ?? null, o.purchase ?? null, o.note ?? '', o.user ?? null]);
+  const doiLo = async (lot: number, n: number) => { if (!n) return; await t.q('update lots set qty = qty + $2 where id=$1', [lot, n]); await t.q('insert into lot_moves (lot_id, move_id, qty) values ($1,$2,$3) on conflict (lot_id, move_id) do update set qty = lot_moves.qty + excluded.qty', [lot, m.id, n]); };
+  if (o.lot) await doiLo(o.lot, qty);
+  // Hàng chưa ghi hạn coi như về trước nên ra trước. Hết phần đó mới tới các lô, hạn gần ra trước; bán thì chừa lô đã quá hạn lại sau cùng.
+  const lo = await t.q<{ id: number; qty: number }>(`select id, qty from lots where product_id=$1 and qty > 0 order by ${kind === 'ban' ? `expires_on < ${HOM_NAY}, ` : ''}expires_on, id`, [id]);
+  let cho = Math.max(0, p.stock) - lo.reduce((a, l) => a + l.qty, 0);
+  for (const l of lo) if (cho < 0) { const n = Math.min(l.qty, -cho); await doiLo(l.id, -n); cho += n; }
+  if (qty <= 0) return;
+  if (o.han) {
+    const [l] = await t.q<{ id: number }>('insert into lots (product_id, purchase_id, expires_on, qty_in, qty) values ($1,$2,$3::date,$4,0) returning id', [id, o.purchase ?? null, o.han, qty]);
+    await doiLo(l.id, Math.min(qty, cho));
+  } else if (o.order) {
+    let con = Math.min(qty, cho);
+    for (const l of await t.q<{ id: number; n: number }>('select x.lot_id id, -sum(x.qty)::int n from lot_moves x join stock_moves s on s.id=x.move_id join lots l on l.id=x.lot_id where s.order_id=$1 and s.product_id=$2 group by x.lot_id, l.expires_on having sum(x.qty) < 0 order by l.expires_on, x.lot_id', [o.order, id])) { const n = Math.min(con, l.n); await doiLo(l.id, n); con -= n; }
+  }
 }
 /** Khóa các món theo thứ tự id để hai đơn cùng lúc không bán quá số tồn và không khóa chéo nhau. */
 async function khoaHang(t: Tx, ids: number[]) {
@@ -102,14 +124,41 @@ export function kiemKe(db: Db, id: number, thucTe: number, note: string, user: n
     return lech;
   });
 }
-export function haoHut(db: Db, id: number, qty: number, note: string, user: number | null) {
+export function haoHut(db: Db, id: number, qty: number, note: string, user: number | null, lot?: number) {
   if (!Number.isInteger(qty) || qty <= 0) loi('Số lượng phải là số nguyên lớn hơn 0.');
   if (!note.trim()) loi('Ghi lý do: hết hạn, hư, vỡ…');
   return db.tx(async (t) => {
     const p = (await khoaHang(t, [id])).get(id) ?? loi('Không tìm thấy món hàng.');
     if (p.stock < qty) loi(`${p.name} chỉ còn ${p.stock}.`);
-    await ghiKho(t, id, -qty, 'hao_hut', { note, user });
+    if (lot) {
+      const [l] = await t.q<{ qty: number }>('select qty from lots where id=$1 and product_id=$2', [lot, id]);
+      if (!l || l.qty < qty) loi(`Lô này chỉ còn ${l?.qty ?? 0}.`);
+    }
+    await ghiKho(t, id, -qty, 'hao_hut', { note, user, lot });
   });
+}
+/** Hạn dùng dạng 2027-03-31. Trả về null khi để trống. */
+function soatHan(h: string | null | undefined, quaDuoc = true) {
+  if (!h) return null;
+  const d = new Date(`${h}T00:00:00Z`);
+  if (!/^20\d\d-\d\d-\d\d$/.test(h) || Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== h) loi('Hạn dùng chưa đúng ngày.');
+  if (!quaDuoc && h < new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date())) loi('Có món đã quá hạn dùng. Kiểm tra lại ngày, hoặc trả lại nhà cung cấp.');
+  return h;
+}
+/** Ghi hạn cho hàng đang có trong tiệm mà lúc nhập chưa ghi. */
+export function ghiHan(db: Db, id: number, qty: number, han: string) {
+  const h = soatHan(han) ?? loi('Nhập hạn dùng.');
+  if (!Number.isInteger(qty) || qty <= 0) loi('Số lượng phải là số nguyên lớn hơn 0.');
+  return db.tx(async (t) => {
+    const p = (await khoaHang(t, [id])).get(id) ?? loi('Không tìm thấy món hàng.');
+    const [{ n }] = await t.q<{ n: number }>('select coalesce(sum(qty),0)::int n from lots where product_id=$1', [id]), con = Math.max(0, p.stock - n);
+    if (qty > con) loi(con ? `Chỉ còn ${con} món chưa ghi hạn.` : 'Số hàng đang có đã ghi hạn hết rồi.');
+    await t.q('insert into lots (product_id, expires_on, qty_in, qty) values ($1,$2::date,$3,$3)', [id, h, qty]);
+  });
+}
+export async function suaHan(db: Db, lot: number, han: string) {
+  const r = await db.q('update lots set expires_on=$2::date where id=$1 returning id', [lot, soatHan(han) ?? loi('Nhập hạn dùng.')]);
+  if (!r.length) loi('Không tìm thấy lô này.');
 }
 
 // ---------- Hàng hóa ----------
@@ -170,11 +219,12 @@ export async function nhapDanhMuc(db: Db, source: string, ds: HangNhapNgoai[], u
 }
 
 // ---------- Nhập hàng ----------
-export type DongNhap = { productId: number; qty: number; cost: number };
+export type DongNhap = { productId: number; qty: number; cost: number; han?: string | null };
 export function luuPhieuNhap(db: Db, id: number | null, supplierId: number, items: DongNhap[], note: string, user: number | null): Promise<number> {
   if (!items.length) loi('Phiếu nhập chưa có món nào.');
   for (const i of items) if (!Number.isInteger(i.qty) || i.qty <= 0 || !Number.isInteger(i.cost) || i.cost < 0) loi('Số lượng phải lớn hơn 0 và giá nhập không âm.');
-  if (new Set(items.map((i) => i.productId)).size !== items.length) loi('Một món đang bị ghi hai dòng.');
+  for (const i of items) soatHan(i.han, false);
+  if (new Set(items.map((i) => `${i.productId}|${i.han ?? ''}`)).size !== items.length) loi('Một món cùng hạn dùng đang bị ghi hai dòng.');
   const total = items.reduce((a, i) => a + i.qty * i.cost, 0);
   return db.tx(async (t) => {
     if (id) {
@@ -185,7 +235,7 @@ export function luuPhieuNhap(db: Db, id: number | null, supplierId: number, item
     } else {
       id = (await t.q<{ id: number }>('insert into purchases (supplier_id, note, total, user_id) values ($1,$2,$3,$4) returning id', [supplierId, note, total, user]))[0].id;
     }
-    for (const i of items) await t.q('insert into purchase_items (purchase_id, product_id, qty, cost) values ($1,$2,$3,$4)', [id, i.productId, i.qty, i.cost]);
+    for (const i of items) await t.q('insert into purchase_items (purchase_id, product_id, qty, cost, expires_on) values ($1,$2,$3,$4,$5::date)', [id, i.productId, i.qty, i.cost, i.han || null]);
     return id!;
   });
 }
@@ -194,13 +244,14 @@ export function nhanHang(db: Db, id: number, user: number | null) {
   return db.tx(async (t) => {
     const [p] = await t.q<{ status: string }>('select status from purchases where id=$1 for update', [id]);
     if (p?.status !== 'nhap_tam') loi('Phiếu này đã nhận hoặc đã hủy.');
-    const items = await t.q<{ product_id: number; qty: number; cost: number }>('select product_id, qty, cost from purchase_items where purchase_id=$1 order by product_id', [id]);
+    const items = await t.q<{ product_id: number; qty: number; cost: number; han: string | null }>(`select product_id, qty, cost, to_char(expires_on,'YYYY-MM-DD') han from purchase_items where purchase_id=$1 order by product_id, id`, [id]);
     const hang = await khoaHang(t, items.map((i) => i.product_id));
     for (const i of items) {
       const h = hang.get(i.product_id)!, ton = Math.max(0, h.stock);
       const von = h.cost > 0 ? Math.round((ton * h.cost + i.qty * i.cost) / (ton + i.qty)) : i.cost;
       await t.q('update products set cost=$2 where id=$1', [i.product_id, von]);
-      await ghiKho(t, i.product_id, i.qty, 'nhap', { purchase: id, user });
+      await ghiKho(t, i.product_id, i.qty, 'nhap', { purchase: id, user, han: i.han });
+      h.cost = von; h.stock += i.qty;
     }
     await t.q(`update purchases set status='da_nhan', received_at=now() where id=$1`, [id]);
   });
@@ -359,8 +410,10 @@ export function taoDon(db: Db, d: DonMoi, user: number | null): Promise<number> 
     }
     const { dong, hang, dung } = await soanDong(t, d.items, true), cd = await docCaiDat(t);
     for (const { mon } of dong) if (!mon.active || (web && !mon.online)) loi(`${mon.name} đã ngừng bán.`);
+    const qua = new Map(web ? (await t.q<{ id: number; n: number }>(`select p.id, ${QUA_HAN} n from products p where p.id = any($1::int[])`, [[...dung.keys()]])).map((x) => [x.id, x.n]) : []);
     for (const [id, n] of dung) {
-      const h = hang.get(id)!;
+      const h = { ...hang.get(id)! };
+      h.stock -= qua.get(id) ?? 0;
       if (h.kind === 'hang' && h.stock < n && (web || !cd.banAm)) loi(h.stock > 0 ? `${h.name} chỉ còn ${h.stock}.` : `${h.name} vừa hết hàng.`);
     }
     const k = await tinh(t, d, dong, true), coNuoc = dong.some((i) => i.mon.kind === 'nuoc');
@@ -550,9 +603,10 @@ export async function docTuyChon(t: Tx, productIds: number[]): Promise<Map<numbe
   for (const g of r) m.set(g.product_id, [...(m.get(g.product_id) ?? []), { id: g.id, name: g.name, min: g.min_pick, max: g.max_pick, options: g.options }]);
   return m;
 }
-export function luuCongThuc(db: Db, productId: number, groups: number[], congThuc: { id: number; qty: number }[]) {
+export function luuCongThuc(db: Db, productId: number, groups: number[], congThuc: { id: number; qty: number }[], cachPha?: string) {
   for (const c of congThuc) if (!Number.isInteger(c.qty) || c.qty <= 0) loi('Lượng nguyên liệu phải là số nguyên lớn hơn 0.');
   return db.tx(async (t) => {
+    if (cachPha !== undefined) await t.q('update products set method=$2, updated_at=now() where id=$1', [productId, cachPha.trim().slice(0, 2000)]);
     await t.q('delete from product_options where product_id=$1', [productId]);
     for (const g of new Set(groups)) await t.q('insert into product_options (product_id, group_id) values ($1,$2)', [productId, g]);
     await t.q('delete from recipes where product_id=$1', [productId]);
