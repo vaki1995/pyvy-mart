@@ -1,6 +1,6 @@
 'use client';
 import { startTransition, useActionState, type ReactNode } from 'react';
-import type { KQ } from '@/app/actions';
+import type { KQ } from '@/lib/hanh-dong';
 
 /** Form gọi một server action và hiện lỗi hoặc kết quả ngay dưới nút. */
 export function Form({ action, nut, lop = '', children, className = 'cot' }: { action: (kq: KQ, f: FormData) => Promise<KQ>; nut: string; lop?: string; children?: ReactNode; className?: string }) {

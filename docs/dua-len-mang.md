@@ -40,7 +40,7 @@ npx wrangler secret put SUPABASE_URL
 npx wrangler secret put SUPABASE_SECRET_KEY
 ```
 
-Tự đặt `SETUP_KEY` thật khó đoán. Mở địa chỉ lệnh đầu in ra, nhập mã này để tạo tài khoản chủ tiệm. Sau đó vào Cài đặt, nhập tài khoản ngân hàng để hiện mã VietQR.
+Tự đặt `SETUP_KEY` thật khó đoán. Mở địa chỉ lệnh đầu in ra, thêm `/quan-ly` ở cuối, nhập mã này để tạo tài khoản chủ tiệm. Sau đó vào Cài đặt, nhập tài khoản ngân hàng để hiện mã VietQR.
 
 ## 5. Mỗi lần cập nhật
 

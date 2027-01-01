@@ -39,11 +39,13 @@ describe('tồn kho và nhập hàng', () => {
 
 describe('đơn hàng', () => {
   it('bán quá tồn bị chặn và không để lại gì', async () => {
+    await nv.luuCaiDat(db, { ...nv.MAC_DINH, banAm: false });
     await expect(nv.taoDon(db, don({ items: [{ productId: trung, qty: 1 }, { productId: sua, qty: 11 }] }), null)).rejects.toThrow('Sữa chỉ còn 10');
     expect(await ton(trung)).toBe(5);
     expect(await db.q('select 1 from orders')).toHaveLength(0);
   });
   it('gộp dòng trùng khi kiểm tồn', async () => {
+    await nv.luuCaiDat(db, { ...nv.MAC_DINH, banAm: false });
     await expect(nv.taoDon(db, don({ items: [{ productId: sua, qty: 6 }, { productId: sua, qty: 6 }] }), null)).rejects.toThrow('chỉ còn');
   });
   it('đơn giao đi từng bước, điểm chỉ cộng khi hoàn tất', async () => {

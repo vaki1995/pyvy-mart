@@ -33,7 +33,7 @@ export async function canDangNhap(): Promise<NguoiDung> {
   const u = await nguoiDung();
   if (u) return u;
   const [{ n }] = await (await getDb()).q<{ n: number }>('select count(*)::int n from users');
-  redirect(n ? '/dang-nhap' : '/thiet-lap');
+  redirect(n ? '/quan-ly/dang-nhap' : '/quan-ly/thiet-lap');
 }
 export async function canChuTiem() {
   const u = await canDangNhap();
@@ -43,6 +43,6 @@ export async function canChuTiem() {
 /** Dùng cho trang: nhân viên mở trang của chủ tiệm thì quay về trang đầu. */
 export async function trangChuTiem() {
   const u = await canDangNhap();
-  if (u.role !== 'owner') redirect('/');
+  if (u.role !== 'owner') redirect('/quan-ly');
   return u;
 }

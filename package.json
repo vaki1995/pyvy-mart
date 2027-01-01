@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "nhap-hang-hoa": "tsx --env-file-if-exists=.env scripts/nhap-hang-hoa.ts",
+    "nhap-cai-dat": "tsx --env-file-if-exists=.env scripts/nhap-cai-dat.ts",
     "di-tru": "tsx --env-file-if-exists=.env scripts/di-tru.ts",
     "xem-thu": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "dua-len-mang": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"

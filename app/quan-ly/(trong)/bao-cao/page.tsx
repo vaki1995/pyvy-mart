@@ -1,0 +1,26 @@
+import Link from 'next/link';
+import { Anh } from '@/components/anh';
+import { congNgay, docBaoCao, homNay, laNgay } from '@/lib/bao-cao';
+import { getDb } from '@/lib/db';
+import { KENH, so, tien, TRA } from '@/lib/nhan';
+import { trangChuTiem } from '@/lib/phien';
+export const metadata = { title: 'Báo cáo' };
+export default async function Page({ searchParams }: { searchParams: Promise<{ tu?: string; den?: string }> }) {
+  await trangChuTiem();
+  const sp = await searchParams, nay = homNay();
+  let den = laNgay(sp.den) ? sp.den : nay, tu = laNgay(sp.tu) ? sp.tu : congNgay(den, -6);
+  if (tu > den) [tu, den] = [den, tu];
+  if (congNgay(tu, 366) < den) tu = congNgay(den, -366);
+  const r = await docBaoCao(await getDb(), tu, den), { t } = r, cao = Math.max(1, ...r.ngay.map((n) => n.thu)), vn = (d: string) => d.split('-').reverse().slice(0, 2).join('/');
+  const nhanh: [string, string, string][] = [['Hôm nay', nay, nay], ['Hôm qua', congNgay(nay, -1), congNgay(nay, -1)], ['7 ngày', congNgay(nay, -6), nay], ['30 ngày', congNgay(nay, -29), nay], ['Tháng này', nay.slice(0, 8) + '01', nay]];
+  const o = ([a, b, c]: [string, string, string?]) => <div className="o" key={a} style={{ gap: 2 }}><span className="phu">{a}</span><span className="so">{b}</span>{c && <span className="phu nho">{c}</span>}</div>;
+  return <><div className="hang giua"><h1>Báo cáo</h1><a className="nut vien" href={`/quan-ly/api/bao-cao?tu=${tu}&den=${den}`}>Tải file Excel (CSV)</a></div>
+    <form className="hang"><div className="hang">{nhanh.map(([a, b, c]) => <Link key={a} className="chip" href={`/quan-ly/bao-cao?tu=${b}&den=${c}`} aria-current={b === tu && c === den ? 'page' : undefined}>{a}</Link>)}</div><input type="date" name="tu" defaultValue={tu} key={`a${tu}`} aria-label="Từ ngày" style={{ width: 165 }} /><input type="date" name="den" defaultValue={den} key={`b${den}`} aria-label="Đến ngày" style={{ width: 165 }} /><button className="nut den">Xem</button></form>
+    <div className="luoi so-lieu">{([['Doanh thu', tien(t.thu), t.tra ? `Đã trừ ${tien(t.tra)} hàng trả lại` : undefined], ['Lãi gộp', tien(t.lai), r.thieuVon ? `${r.thieuVon} món bán ra chưa có giá vốn` : undefined], ['Số đơn', so(t.don), t.don ? `Trung bình ${tien((t.thu + t.tra) / t.don)} một đơn` : undefined], ['Đã giảm cho khách', tien(t.giam), 'Chiết khấu, voucher và điểm']] as [string, string, string?][]).map(o)}</div>
+    <section className="o"><h2>Doanh thu theo ngày</h2><div className="cuon"><div className="cot-gio" role="img" aria-label="Biểu đồ doanh thu theo ngày, số liệu ở bảng bên dưới" style={{ minWidth: r.ngay.length * 22 }}>{r.ngay.map((n) => <div key={n.ngay} title={`${vn(n.ngay)}: ${tien(n.thu)}, ${n.don} đơn`}>{r.ngay.length <= 14 && n.thu > 0 && so(Math.round(n.thu / 1000)) + 'k'}<i style={{ height: `${Math.max(0, n.thu / cao) * 85}%` }} /></div>)}</div><div className="hang nho phu" style={{ gap: 3, flexWrap: 'nowrap', minWidth: r.ngay.length * 22 }}>{r.ngay.map((n, i) => <span key={n.ngay} style={{ flex: 1, textAlign: 'center', minWidth: 0, whiteSpace: 'nowrap', overflow: 'visible' }}>{r.ngay.length <= 14 || i % Math.ceil(r.ngay.length / 12) === 0 ? vn(n.ngay) : ''}</span>)}</div></div></section>
+    <div className="luoi"><section className="o"><h2>Theo khu</h2><div className="dong"><span>Tạp hóa</span><b>{tien(t.hang)}</b></div><div className="dong"><span>Nước và cà phê</span><b>{tien(t.nuoc)}</b></div><div className="dong"><span>Phí giao</span><b>{tien(t.giao)}</b></div><p className="phu nho">Theo giá món, chưa trừ giảm giá chung của đơn và hàng trả lại.</p></section>
+      <section className="o"><h2>Theo kênh</h2>{r.kenh.map((k) => <div className="dong" key={k.channel}><span>{KENH[k.channel]}, {k.don} đơn</span><b>{tien(k.thu)}</b></div>)}{!r.kenh.length && <p className="phu">Chưa có đơn.</p>}</section>
+      <section className="o"><h2>Cách trả tiền</h2>{r.tra.map((k) => <div className="dong" key={k.payment}><span>{TRA[k.payment]}, {k.don} đơn{k.chua > 0 && <><br /><span className="nhan hong">Chưa thu {tien(k.chua)}</span></>}</span><b>{tien(k.thu)}</b></div>)}{!r.tra.length && <p className="phu">Chưa có đơn.</p>}</section></div>
+    <div className="hai deu"><section className="cot"><h2>Món bán nhiều tiền nhất</h2><div className="bang">{r.mon.length ? <table><thead><tr><th>Món</th><th className="p">Bán</th><th className="p">Doanh thu</th><th className="p">Lãi</th></tr></thead><tbody>{r.mon.map((m) => <tr key={m.id}><th><span className="mon"><Anh src={m.image_url} /><Link href={`/quan-ly/hang-hoa/${m.id}`}>{m.name}</Link></span></th><td className="p">{so(m.sl)}</td><td className="p dam">{tien(m.thu)}</td><td className="p">{tien(m.lai)}</td></tr>)}</tbody></table> : <p className="trong">Chưa bán món nào trong khoảng này.</p>}</div></section>
+      <section className="cot"><h2>Từng ngày</h2><div className="bang"><table><thead><tr><th>Ngày</th><th className="p">Đơn</th><th className="p">Tạp hóa</th><th className="p">Nước</th><th className="p">Doanh thu</th></tr></thead><tbody>{[...r.ngay].reverse().map((n) => <tr key={n.ngay}><th>{vn(n.ngay)}</th><td className="p">{n.don}</td><td className="p">{tien(n.hang)}</td><td className="p">{tien(n.nuoc)}</td><td className="p dam">{tien(n.thu)}</td></tr>)}</tbody></table></div></section></div></>;
+}

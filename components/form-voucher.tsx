@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import type { KQ } from '@/app/actions';
+import type { KQ } from '@/lib/hanh-dong';
 import { Form } from './form';
 export function FormVoucher({ action }: { action: (k: KQ, f: FormData) => Promise<KQ> }) {
   const [k, setK] = useState('phan_tram');

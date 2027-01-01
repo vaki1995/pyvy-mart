@@ -1,12 +1,20 @@
 # PyVy's Mart
 
-Hệ thống quản lý của tiệm: bán tại quầy, đơn hàng, hàng hóa, tồn kho, nhập hàng, khách, tích điểm và voucher.
+Một hệ thống cho cả tiệm, dùng chung một kho dữ liệu:
+
+| Địa chỉ | Dành cho | Có gì |
+| --- | --- | --- |
+| `/` | Khách | Website và app đặt hàng: tạp hóa, menu nước, giỏ hàng, theo dõi đơn, tài khoản và điểm |
+| `/quan-ly` | Chủ tiệm, nhân viên | Quầy bán nhiều đơn, pha chế, đơn hàng, đổi trả, ca làm, hàng hóa, đồ uống, kho, nhập hàng, khách, điểm, voucher, báo cáo, mẫu in |
+| `/man-hinh-khach?ma=…` | Màn hình quay về phía khách | Món đang mua, tổng tiền, mã VietQR. Lấy địa chỉ bằng nút Màn hình khách ở quầy |
 
 ## Chạy trên máy Windows
 
 1. Cài [Node.js](https://nodejs.org) bản LTS 22 trở lên.
 2. Nhấp đúp `chay-tiem.bat`. Lần đầu mất vài phút để cài và nhập hàng hóa mẫu (nếu có thư mục `du-lieu`).
-3. Mở http://localhost:3000, tạo tài khoản chủ tiệm.
+3. Mở http://localhost:3000/quan-ly, tạo tài khoản chủ tiệm. Website của khách ở http://localhost:3000.
+
+**Lên bản mới:** tắt hệ thống, sao lưu thư mục `.data`, chép các file mới đè lên thư mục cũ (giữ nguyên `.data`), rồi chạy lại `chay-tiem.bat`. Dữ liệu cũ được tự nâng cấp.
 
 Dữ liệu nằm trong thư mục `.data`. Muốn sao lưu thì tắt hệ thống rồi chép thư mục này.
 
@@ -34,3 +42,11 @@ npm run build && npm start
 Nhập lại cùng nguồn không đụng tới giá bán, giá vốn và tồn kho của tiệm. Hàng mới nhập có tồn bằng 0 và chưa hiện trên app, website.
 
 **Không đưa dữ liệu, ảnh hàng hóa, thông tin khách hay mật khẩu vào kho mã này.** Ảnh lấy từ website khác chỉ để làm mẫu; thay ảnh của tiệm hoặc xin phép trước khi dùng công khai.
+
+## App
+
+Website và trang quản lý đều cài được thành app (PWA) từ trình duyệt. Muốn cài trên điện thoại thì hệ thống phải chạy trên địa chỉ `https://`, xem [docs/dua-len-mang.md](docs/dua-len-mang.md).
+
+## Website khi nào hiện món
+
+Món được bật "Hiện trên app và website", đang bán, và còn hàng trong kho. Đồ uống không cần tồn kho. Bật nhiều món một lần ở Hàng hóa.
