@@ -141,7 +141,7 @@ function datMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Tiệm', submenu: [
       { label: 'Trang quản lý', click: () => chinh.loadURL(diaChi('/quan-ly')) },
-      { label: 'Bán hàng', accelerator: 'F1', click: () => chinh.loadURL(diaChi('/quan-ly/ban-hang')) },
+      { label: 'Bán hàng', click: () => chinh.loadURL(diaChi('/quan-ly/ban-hang')) },
       { label: 'Màn hình cho khách', click: moManHinhKhach },
       { label: 'Website của khách', click: () => moCuaSo('/') },
       { type: 'separator' }, { label: 'Thoát', click: () => thoat() }] },
