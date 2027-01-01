@@ -1,6 +1,7 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { so as soDep } from '@/lib/nhan';
 import { getDb } from '@/lib/db';
 import { bam, dung } from '@/lib/mat-khau';
 import * as nv from '@/lib/nghiep-vu';
@@ -96,6 +97,9 @@ export async function datKhuyenMai(id: number | null, _: KQ, f: FormData): Promi
   });
 }
 export async function boKhuyenMai(id: number, _: KQ) { return chay(async () => { await canChuTiem(); await nv.datKhuyenMai(await getDb(), id, null, null, null); moi(); return 'Đã bỏ khuyến mãi.'; }); }
+// Tồn tạm để website hiện đủ hàng
+export async function datTonTam(_: KQ, f: FormData) { return chay(async () => { const u = await canChuTiem(), r = await nv.datTonTam(await getDb(), soN(f, 'so') ?? 0, u.id); moi(); return r.mon || r.web ? `Đã đặt tồn cho ${soDep(r.mon)} món, bật thêm ${soDep(r.web)} món lên web.` : 'Mọi món đều đã có hàng và đang hiện.'; }); }
+export async function boTonTam(_: KQ) { return chay(async () => { const u = await canChuTiem(), n = await nv.boTonTam(await getDb(), u.id); moi(); return `Đã bỏ tồn tạm của ${soDep(n)} món.`; }); }
 // Trang chủ website
 export async function luuTrangChu(t: unknown) { return chay(async () => { await canChuTiem(); await nv.ghiCaiDat(await getDb(), 'trang_chu', soatTrangChu(t)); moi(); return 'Đã lưu trang chủ.'; }); }
 export async function taiAnh(f: FormData): Promise<{ loi: string } | { anh: string }> {

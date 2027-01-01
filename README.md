@@ -58,3 +58,5 @@ Món được bật "Hiện trên app và website", đang bán, và còn hàng t
 **Khuyến mãi:** mục Khuyến mãi trong Quản lý, hoặc ngay trong trang chi tiết từng món. Giá khuyến mãi áp dụng cho cả quầy, website và app, tới hết ngày đã chọn thì tự về giá thường.
 
 **Banner và trang chủ:** mục Website và app, nút Sửa banner và trang chủ. Tải banner riêng, đổi thứ tự, đặt tên, ẩn hiện từng khu, hoặc tạo khu tự chọn món.
+
+**Cho mọi món có hàng:** mục Tồn kho, nút Đặt có hàng tất cả. Món đang hết được đặt số tồn tạm và hiện lên website. Khi có số thật, bấm Bỏ tồn tạm: phần tạm chưa bán bị trừ ra, hàng nhập thật giữ nguyên.

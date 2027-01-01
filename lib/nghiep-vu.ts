@@ -127,6 +127,31 @@ export function kiemKe(db: Db, id: number, thucTe: number, note: string, user: n
     return lech;
   });
 }
+const TON_TAM = 'Tồn tạm', TON_TAM_WEB = 'Tồn tạm, bật web';
+/** Đưa mọi món tạp hóa đang hết (hoặc chỉ còn hàng quá hạn) về n món bán được và bật lên web. Ghi sổ kho để bỏ lại được. */
+export async function datTonTam(db: Db, n: number, user: number | null) {
+  if (!Number.isInteger(n) || n < 1 || n > 1000) loi('Số lượng mỗi món từ 1 đến 1.000.');
+  return db.tx(async (t) => {
+    const [r] = await t.q<{ mon: number; web: number }>(`with c as materialized (select p.id, p.online, (p.category_id is null or p.category_id not in (select id from categories where name ~* 'thuốc lá')) duoc, p.stock - ${QUA_HAN} con, ${QUA_HAN} han from products p where p.kind='hang' and p.active and p.price > 0 order by p.id for update),
+      u as (update products p set stock = case when c.con <= 0 then c.han + $1 else p.stock end, online = p.online or c.duoc, updated_at=now() from c where p.id=c.id and (c.con <= 0 or (c.duoc and not c.online)) returning p.id, p.stock, c.con, c.duoc and not c.online web),
+      m as (insert into stock_moves (product_id, qty, balance, kind, note, user_id) select id, $1 - con, stock, 'kiem_ke', case when web then $3 else $2 end, $4 from u where con <= 0 returning 1)
+      select (select count(*)::int from m) mon, (select count(*)::int from u where web) web`, [n, TON_TAM, TON_TAM_WEB, user]);
+    return r;
+  });
+}
+/** Trừ lại phần tồn tạm chưa bán. Hàng nhập thật sau đó giữ nguyên; món hết hàng thì tự ẩn khỏi web. */
+export function boTonTam(db: Db, user: number | null) {
+  return db.tx(async (t) => {
+    const [r] = await t.q<{ mon: number }>(`with m as materialized (update stock_moves set note = note || ' (đã bỏ)' where kind='kiem_ke' and note in ($1,$2) returning product_id, qty, note),
+      g as materialized (select product_id id, sum(qty)::int n, bool_or(note like $2 || '%') web from m group by 1),
+      c as materialized (select p.id, g.web, least(g.n, greatest(0, p.stock - coalesce((select sum(l.qty) from lots l where l.product_id=p.id and l.qty > 0),0)::int)) n from products p join g on g.id=p.id order by p.id for update of p),
+      u as (update products p set stock = p.stock - c.n, online = p.online and not (c.web and p.stock - c.n <= 0), updated_at=now() from c where p.id=c.id returning p.id, p.stock, c.n),
+      x as (insert into stock_moves (product_id, qty, balance, kind, note, user_id) select id, -n, stock, 'kiem_ke', 'Bỏ tồn tạm', $3 from u where n > 0 returning 1)
+      select count(*)::int mon from u`, [TON_TAM, TON_TAM_WEB, user]);
+    return r.mon;
+  });
+}
+export const soTonTam = async (db: Db) => (await db.q<{ n: number }>(`select count(distinct product_id)::int n from stock_moves where kind='kiem_ke' and note in ($1,$2)`, [TON_TAM, TON_TAM_WEB]))[0].n;
 export function haoHut(db: Db, id: number, qty: number, note: string, user: number | null, lot?: number) {
   if (!Number.isInteger(qty) || qty <= 0) loi('Số lượng phải là số nguyên lớn hơn 0.');
   if (!note.trim()) loi('Ghi lý do: hết hạn, hư, vỡ…');
