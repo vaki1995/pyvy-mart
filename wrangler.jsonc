@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "pyvy-mart",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "pyvy-mart" }],
+  // Chạy gần máy chủ dữ liệu, vì mỗi trang hỏi dữ liệu vài lần.
+  "placement": { "mode": "smart" },
+  // Thay id bằng mã mà lệnh "wrangler hyperdrive create" in ra. Mã này không phải bí mật.
+  "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "00000000000000000000000000000000" }],
+  "observability": { "enabled": true }
+}

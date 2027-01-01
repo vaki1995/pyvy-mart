@@ -4,6 +4,7 @@ import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { cache } from 'react';
 import { getDb } from './db';
+import { coMayChu } from './moi-truong';
 import { LoiNghiepVu } from './nghiep-vu';
 
 const COOKIE = 'pyvy_phien', NGAY = 30;
@@ -15,7 +16,7 @@ export async function moPhien(userId: number) {
   const db = await getDb();
   await db.q('delete from sessions where expires_at < now()');
   await db.q(`insert into sessions (token_hash, user_id, expires_at) values ($1, $2, now() + make_interval(days => $3))`, [hash(token), userId, NGAY]);
-  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: !!process.env.DATABASE_URL, path: '/', maxAge: NGAY * 86400 });
+  (await cookies()).set(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: coMayChu(), path: '/', maxAge: NGAY * 86400 });
 }
 export async function dongPhien() {
   const c = await cookies(), t = c.get(COOKIE)?.value;

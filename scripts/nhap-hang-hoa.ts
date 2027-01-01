@@ -3,11 +3,11 @@
  *   npm run nhap-hang-hoa -- <file> [nguồn] [thư mục ảnh]
  * Tắt hệ thống trước khi chạy nếu đang dùng Postgres nhúng (.data/pg).
  */
-import { copyFile, mkdir, readdir, readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getDb } from '../lib/db';
 import { docBang } from '../lib/doc-bang';
-import { tenAnhHopLe, THU_MUC_ANH } from '../lib/kho-anh';
+import { ghiAnh, tenAnhHopLe } from '../lib/kho-anh';
 import { nhapDanhMuc } from '../lib/nghiep-vu';
 
 async function main() {
@@ -15,8 +15,8 @@ async function main() {
   if (!file) throw new Error('Cách dùng: npm run nhap-hang-hoa -- <file> [nguồn] [thư mục ảnh]');
   const ds = docBang(path.basename(file), await readFile(file, 'utf8'));
   if (anh) {
-    await mkdir(THU_MUC_ANH, { recursive: true });
-    for (const t of await readdir(anh)) if (tenAnhHopLe(t)) await copyFile(path.join(anh, t), path.join(THU_MUC_ANH, t));
+    const ten = (await readdir(anh)).filter(tenAnhHopLe);
+    for (let i = 0; i < ten.length; i += 8) await Promise.all(ten.slice(i, i + 8).map(async (t) => ghiAnh(t, await readFile(path.join(anh, t)))));
   }
   const db = await getDb();
   const r = await nhapDanhMuc(db, nguon, ds, null);

@@ -4,13 +4,15 @@ import { useEffect, useRef, useState, useTransition } from 'react';
 import { taoDon, timKhach, tinhThu } from '@/app/actions';
 import type { DonMoi } from '@/lib/nghiep-vu';
 import { so, tien } from '@/lib/nhan';
+import type { TaiKhoan } from '@/lib/vietqr';
 import { Anh } from './anh';
+import { MaQr } from './ma-qr';
 import { TimHang, type MonTim } from './tim-hang';
 
 type Dong = MonTim & { qty: number };
 type K = Awaited<ReturnType<typeof timKhach>>[number];
 const n = (s: string) => Number(s.replace(/\D/g, '')) || 0;
-export function BanHang({ doiTu }: { doiTu: number }) {
+export function BanHang({ doiTu, tk }: { doiTu: number; tk: TaiKhoan | null }) {
   const [ds, setDs] = useState<Dong[]>([]), [giao, setGiao] = useState(false), [khach, setKhach] = useState<K | null>(null), [qk, setQk] = useState(''), [kq, setKq] = useState<K[] | null>(null);
   const [noi, setNoi] = useState(''), [note, setNote] = useState(''), [ma, setMa] = useState(''), [diem, setDiem] = useState(0), [tra, setTra] = useState<'tien_mat' | 'vietqr'>('tien_mat'), [dua, setDua] = useState(0);
   const [tinh, setTinh] = useState<Awaited<ReturnType<typeof tinhThu>> | null>(null), [xong, setXong] = useState<{ id: number; thoi: number } | null>(null), [loi, setLoi] = useState(''), [dang, chay] = useTransition(), lan = useRef(0);
@@ -43,6 +45,7 @@ export function BanHang({ doiTu }: { doiTu: number }) {
       <div className="so" style={{ fontSize: 44 }}>{tien(t?.total ?? ds.reduce((a, d) => a + d.price * d.qty, 0))}</div>{t && t.pointsEarned > 0 && <span className="phu">Khách được cộng {t.pointsEarned} điểm</span>}
       <div className="doi"><button type="button" className="chip" style={{ background: tra === 'tien_mat' ? undefined : 'var(--nen)' }} aria-pressed={tra === 'tien_mat'} onClick={() => setTra('tien_mat')}>Tiền mặt</button><button type="button" className="chip" style={{ background: tra === 'vietqr' ? undefined : 'var(--nen)' }} aria-pressed={tra === 'vietqr'} onClick={() => setTra('vietqr')}>Chuyển khoản</button></div>
       {!giao && tra === 'tien_mat' && <><label className="f">Khách đưa<input inputMode="numeric" value={dua ? so(dua) : ''} placeholder="Để trống nếu đưa vừa đủ" onChange={(e) => setDua(n(e.target.value))} /></label>{dua > 0 && t && <div className="dong"><b>{tho < 0 ? 'Còn thiếu' : 'Thối lại'}</b><span className="so vua">{tien(Math.abs(tho))}</span></div>}</>}
+      {!giao && tra === 'vietqr' && t && t.total > 0 && (tk ? <MaQr tk={tk} soTien={t.total} loiNhan="PYVY QUAY" /> : <span className="phu">Chủ tiệm nhập tài khoản ngân hàng trong mục Cài đặt để hiện mã VietQR ở đây.</span>)}
       {(loi || loiTinh) && <div className="bao loi" role="alert">{loi || loiTinh}</div>}
       <button type="button" className="nut to" disabled={dang || !t || (dua > 0 && tho < 0)} onClick={ban}>{dang ? 'Đang lưu…' : giao ? 'Tạo đơn giao' : tra === 'vietqr' ? 'Đã nhận chuyển khoản' : 'Thu tiền'}</button>
     </section></div>;

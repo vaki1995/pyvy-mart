@@ -6,3 +6,6 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 du-lieu/
+.open-next/
+.wrangler/
+.dev.vars*

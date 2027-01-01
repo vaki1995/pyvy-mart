@@ -20,6 +20,7 @@ npm run typecheck
 npm run build && npm start
 ```
 
+- Chạy trên Cloudflare: xem [docs/dua-len-mang.md](docs/dua-len-mang.md).
 - Không có `DATABASE_URL`: dùng Postgres nhúng (PGlite) trong `.data/pg`. Có `DATABASE_URL`: dùng máy chủ Postgres. Các file trong `db/migrations` tự chạy khi khởi động.
 - Mọi thay đổi tồn kho, điểm và voucher đi qua `lib/nghiep-vu.ts`, mỗi việc trong một giao dịch.
 - Xem `.env.example` cho các biến môi trường.

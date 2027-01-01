@@ -1,4 +1,5 @@
 import type { Db, Tx } from './db';
+import { tenNganHang, type TaiKhoan } from './vietqr';
 
 /** Lỗi do người dùng nhập hoặc do tình trạng hàng hóa; nội dung hiện thẳng lên màn hình. */
 export class LoiNghiepVu extends Error {}
@@ -44,6 +45,16 @@ export async function luuCaiDat(t: Tx, c: CaiDat) {
     if (i && h.tu <= d.hang[i - 1].tu) loi('Mức chi tiêu của các hạng phải tăng dần.');
   });
   await t.q(`insert into settings (key, value) values ('tiem', $1) on conflict (key) do update set value = excluded.value`, [JSON.stringify(c)]);
+}
+/** Tài khoản nhận chuyển khoản, dùng để tạo mã VietQR. null khi tiệm chưa nhập. */
+export async function docTaiKhoan(t: Tx): Promise<TaiKhoan | null> {
+  return (await t.q<{ value: TaiKhoan }>(`select value from settings where key = 'tai_khoan'`))[0]?.value ?? null;
+}
+export async function luuTaiKhoan(t: Tx, k: TaiKhoan) {
+  if (!tenNganHang(k.bin)) loi('Chọn ngân hàng.');
+  if (!/^[A-Za-z0-9]{4,19}$/.test(k.so)) loi('Số tài khoản chưa đúng.');
+  if (!k.ten) loi('Nhập tên chủ tài khoản.');
+  await t.q(`insert into settings (key, value) values ('tai_khoan', $1) on conflict (key) do update set value = excluded.value`, [JSON.stringify(k)]);
 }
 export const xepHang = (chiTieu: number, hang: Hang[]) => [...hang].reverse().find((h) => chiTieu >= h.tu) ?? hang[0];
 

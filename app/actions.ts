@@ -6,6 +6,7 @@ import { bam, dung } from '@/lib/mat-khau';
 import * as nv from '@/lib/nghiep-vu';
 import { canChuTiem, canDangNhap, dongPhien, moPhien } from '@/lib/phien';
 import { luuAnh } from '@/lib/kho-anh';
+import { coMayChu } from '@/lib/moi-truong';
 import { cumTu, docBang, tuKhoa, xepTim, xepViTri } from '@/lib/doc-bang';
 
 export type KQ = { loi?: string; ok?: string };
@@ -27,7 +28,7 @@ function soatTaiKhoan(name: string, username: string, mk: string) {
 export async function thietLap(_: KQ, f: FormData): Promise<KQ> {
   const r = await chay(async () => {
     const name = s(f, 'name'), username = s(f, 'username').toLowerCase(), mk = String(f.get('password') ?? '');
-    if (process.env.DATABASE_URL && (!process.env.SETUP_KEY || s(f, 'key') !== process.env.SETUP_KEY)) throw new nv.LoiNghiepVu('Mã thiết lập chưa đúng.');
+    if (coMayChu() && (!process.env.SETUP_KEY || s(f, 'key') !== process.env.SETUP_KEY)) throw new nv.LoiNghiepVu('Mã thiết lập chưa đúng.');
     soatTaiKhoan(name, username, mk);
     const h = await bam(mk);
     const u = await (await getDb()).q<{ id: number }>(`insert into users (name, username, password_hash, role) select $1,$2,$3,'owner' where not exists (select 1 from users) returning id`, [name, username, h]);
@@ -174,6 +175,13 @@ export async function taoVoucher(_: KQ, f: FormData) {
   });
 }
 export async function batTatVoucher(f: FormData) { await canChuTiem(); await (await getDb()).q('update vouchers set active = not active where id=$1', [Number(f.get('id'))]); moi(); }
+export async function luuTaiKhoan(_: KQ, f: FormData) {
+  return chay(async () => {
+    await canChuTiem();
+    await nv.luuTaiKhoan(await getDb(), { bin: s(f, 'bin'), so: s(f, 'so').replace(/[\s.]/g, ''), ten: s(f, 'ten') });
+    moi();
+  });
+}
 export async function luuCaiDat(_: KQ, f: FormData) {
   return chay(async () => {
     await canChuTiem();

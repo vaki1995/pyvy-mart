@@ -9,12 +9,17 @@
     "start": "next start",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "nhap-hang-hoa": "tsx scripts/nhap-hang-hoa.ts"
+    "nhap-hang-hoa": "tsx --env-file-if-exists=.env scripts/nhap-hang-hoa.ts",
+    "di-tru": "tsx --env-file-if-exists=.env scripts/di-tru.ts",
+    "xem-thu": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "dua-len-mang": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.4",
+    "@opennextjs/cloudflare": "^1.21.2",
     "next": "^16.5.3",
     "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "server-only": "^0.0.1"
@@ -22,10 +27,13 @@
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "jsqr": "^1.4.0",
     "tsx": "^4.23.18",
     "typescript": "^7.1.2",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "wrangler": "^4.177.0"
   }
 }
