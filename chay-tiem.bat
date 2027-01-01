@@ -6,6 +6,9 @@ if not exist .data mkdir .data
 fc /b phien-ban.txt .data\phien-ban.txt >nul 2>nul
 if not errorlevel 1 if exist .next\BUILD_ID if exist node_modules goto chay
 echo Dang cai dat ban moi, cho vai phut...
+rem Don cac trang cua ban 1 neu chep de len thu muc cu. Du lieu trong .data giu nguyen.
+for %%d in ("app\(tiem)" "app\dang-nhap" "app\thiet-lap" ".next") do if exist %%d rmdir /s /q %%d
+for %%f in (components\ban-hang.tsx components\menu.tsx components\tim-hang.tsx) do if exist %%f del /q %%f
 call npm ci || (pause & exit /b 1)
 if exist .data\da-nhap.txt goto caidat
 if not exist du-lieu\hang.json goto caidat

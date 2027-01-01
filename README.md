@@ -14,7 +14,7 @@ Một hệ thống cho cả tiệm, dùng chung một kho dữ liệu:
 2. Nhấp đúp `chay-tiem.bat`. Lần đầu mất vài phút để cài và nhập hàng hóa mẫu (nếu có thư mục `du-lieu`).
 3. Mở http://localhost:3000/quan-ly, tạo tài khoản chủ tiệm. Website của khách ở http://localhost:3000.
 
-**Lên bản mới:** tắt hệ thống, sao lưu thư mục `.data`, chép các file mới đè lên thư mục cũ (giữ nguyên `.data`), rồi chạy lại `chay-tiem.bat`. Dữ liệu cũ được tự nâng cấp.
+**Lên bản mới:** tắt hệ thống, sao lưu thư mục `.data`, giải nén bản mới ra một thư mục mới, chép thư mục `.data` của bản cũ sang, rồi chạy `chay-tiem.bat` trong thư mục mới. Dữ liệu cũ được tự nâng cấp.
 
 Dữ liệu nằm trong thư mục `.data`. Muốn sao lưu thì tắt hệ thống rồi chép thư mục này.
 
