@@ -1,0 +1,18 @@
+export const TT: Record<string, { ten: string; lop: string; tiep?: string }> = {
+  moi: { ten: 'Mới', lop: 'hong', tiep: 'Bắt đầu soạn' },
+  dang_soan: { ten: 'Đang soạn', lop: 'kem', tiep: 'Chuyển đi giao' },
+  dang_giao: { ten: 'Đang giao', lop: 'den', tiep: 'Đã giao và thu tiền' },
+  hoan_tat: { ten: 'Hoàn tất', lop: 'xanh' },
+  huy: { ten: 'Đã hủy', lop: 'xam' },
+};
+export const KENH: Record<string, string> = { quay: 'Tại quầy', dien_thoai: 'Điện thoại', app: 'App', website: 'Website' };
+export const TRA: Record<string, string> = { tien_mat: 'Tiền mặt', vietqr: 'VietQR' };
+export const KHO: Record<string, string> = { nhap: 'Nhập hàng', ban: 'Bán', huy_don: 'Hủy đơn, trả kho', kiem_ke: 'Kiểm kê', hao_hut: 'Hao hụt', dau_ky: 'Tồn đầu' };
+export const DIEM: Record<string, string> = { tich: 'Tích từ đơn', doi: 'Đổi vào đơn', hoan: 'Trả lại do hủy đơn', thu_hoi: 'Thu lại do hủy đơn', dieu_chinh: 'Chỉnh tay' };
+export const PN: Record<string, { ten: string; lop: string }> = { nhap_tam: { ten: 'Chờ nhận hàng', lop: 'kem' }, da_nhan: { ten: 'Đã nhận', lop: 'xanh' }, huy: { ten: 'Đã hủy', lop: 'xam' } };
+const dt = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' });
+const d = new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric' });
+export const luc = (x: Date | string) => dt.format(new Date(x));
+export const ngay = (x: Date | string) => d.format(new Date(x));
+export const so = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+export { tien } from './nghiep-vu';
