@@ -54,3 +54,7 @@ Món được bật "Hiện trên app và website", đang bán, và còn hàng t
 **Hạn dùng:** ghi ngay trong phiếu nhập, mỗi lô một dòng. Trang Hạn dùng báo lô sắp hết hạn (số ngày báo trước nằm trong Cài đặt). Máy trừ hàng chưa ghi hạn trước, rồi tới lô gần hạn nhất. Website không bán lô đã quá hạn.
 
 **Website và app của khách:** mở `http://localhost:3000`, hoặc xem trước trong Quản lý, mục Website và app.
+
+**Khuyến mãi:** mục Khuyến mãi trong Quản lý, hoặc ngay trong trang chi tiết từng món. Giá khuyến mãi áp dụng cho cả quầy, website và app, tới hết ngày đã chọn thì tự về giá thường.
+
+**Banner và trang chủ:** mục Website và app, nút Sửa banner và trang chủ. Tải banner riêng, đổi thứ tự, đặt tên, ẩn hiện từng khu, hoặc tạo khu tự chọn món.

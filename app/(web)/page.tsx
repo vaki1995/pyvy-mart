@@ -1,20 +1,39 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from 'next/link';
+import type { ReactNode } from 'react';
+import { DaiBanner } from '@/components/web/banner';
 import { CaiApp } from '@/components/web/cai-app';
-import { GIO } from '@/components/web/hinh';
-import { LuoiMon, MenuNuoc } from '@/components/web/mon';
+import { Cuon } from '@/components/web/cuon';
+import { Gio } from '@/components/web/hinh';
+import { KhuMon } from '@/components/web/mon';
 import { getDb } from '@/lib/db';
 import { docThongTin } from '@/lib/don-in';
 import { docCaiDat } from '@/lib/nghiep-vu';
 import { tien } from '@/lib/nhan';
-import { dsMon, dsNhom } from '@/lib/web';
+import { ghepKhu, type Banner } from '@/lib/trang-chu';
+import { banChay, dauNhom, docTrangChu, dsMon, dsNhom, moiVe, theoId, type MonWeb } from '@/lib/web';
+
+const MAU = ['do', 'kem', 'hong', 'xanh'] as const;
+const Anh = ({ b }: { b: Banner }) => { const x = <picture>{b.anhDt && <source media="(max-width: 760px)" srcSet={b.anhDt} />}<img src={b.anh} alt={b.ten} /></picture>; return b.link ? <Link className="w-bn" href={b.link}>{x}</Link> : <div className="w-bn">{x}</div>; };
 export default async function Page() {
-  const [hang, nuoc, nhom, tt, cd] = await Promise.all([dsMon({ moi: 10 }), dsMon({ kind: 'nuoc', moi: 8 }), dsNhom(), docThongTin(), docCaiDat(await getDb())]), co = hang.ds.length > 0;
-  return <main>
-    <section className="w-mo"><div className="w-hop"><div><h1>Xuống tiệm chi, tiệm lên tới cửa.</h1><p>{co ? 'Tạp hóa, nước và cà phê' : 'Nước và cà phê pha tại tiệm'}, giao tận căn hộ trong nội khu. Phí giao {tien(cd.phiGiao)}{cd.mienPhiTu > 0 && `, miễn phí từ ${tien(cd.mienPhiTu)}`}.</p><div className="hang">{co && <Link className="nut den to" href="/cho">Chọn hàng</Link>}<Link className={`nut to ${co ? 'vien' : 'den'}`} href="/nuoc">Xem menu nước</Link></div></div>
-      <div className="w-gio-lon" aria-hidden="true">{[['banhmi', 12, 0, 38, -58], ['bongcai', 38, -4, 34, 0], ['sua', 66, 4, 28, 14]].map(([t, l, o, w, r]) => <img key={t} src={`/ve/${t}.svg`} alt="" style={{ left: `${l}%`, top: `${o}%`, width: `${w}%`, transform: `rotate(${r}deg)` }} />)}<svg viewBox="206 366 273 236"><path d={GIO} fill="#F8F9F6" /><circle cx="342.41" cy="411.21" r="20" fill="#E11F28" /><path d="M425.33 483.53C425.33 529.32 388.21 566.44 342.41 566.44C296.62 566.44 259.50 529.32 259.50 483.53L281.71 483.53C281.75 486.05 281.93 488.55 282.28 491.01C284.51 507.50 293.37 521.91 306.10 531.42C316.23 538.99 328.79 543.48 342.41 543.48C375.69 543.48 402.71 516.70 403.12 483.53Z" fill="#E11F28" /><path fillRule="evenodd" d="M288.40 510.80C292.51 518.89 298.80 525.80 306.48 530.67C308.71 527.61 309.62 523.67 308.82 519.82C308.07 516.23 305.97 513.15 302.91 511.14C299.84 509.13 296.17 508.44 292.58 509.19C291.10 509.5 289.69 510.05 288.40 510.80M308.49 554.48L303.55 552.18C286.42 544.18 273.00 529.41 266.72 511.65L264.90 506.51L268.18 502.16C273.16 495.55 280.35 490.99 288.44 489.31C297.34 487.45 306.42 489.17 314.03 494.16C321.64 499.14 326.85 506.78 328.70 515.68C331.62 529.71 325.37 544.17 313.14 551.64Z" fill="#E11F28" /></svg></div></div></section>
-    {co && <section className="w-hop w-khu"><div className="hang giua"><h2 className="so">Trên kệ hôm nay</h2><Link href="/cho">Xem cả tiệm</Link></div><div className="w-nhom">{nhom.map((g) => <Link key={g.id} className="chip" href={`/cho?nhom=${g.id}`}>{g.name}</Link>)}</div><LuoiMon ds={hang.ds} /></section>}
-    {nuoc.ds.length > 0 && <section className="w-nuoc"><div className="w-hop w-khu"><div className="hang giua"><h2 className="so">Nước và cà phê pha tại tiệm</h2><Link href="/nuoc">Xem cả menu</Link></div><MenuNuoc ds={nuoc.ds} /></div></section>}
-    <section className="w-nho"><div className="w-hop"><h2 className="so">Tiệm chưa có món bạn cần?</h2><p>Ghi vào phần lời nhắn khi đặt hàng, hoặc gọi tiệm. Tiệm báo giá trước, bạn đồng ý rồi mới mua hộ.</p><a className="nut to" href={`tel:${tt.sdt}`}>Gọi tiệm nhờ mua hộ</a></div></section>
-    <CaiApp /></main>;
+  const db = await getDb(), [t, nhoms, tt, cd] = await Promise.all([docTrangChu(), dsNhom(), docThongTin(), docCaiDat(db)]), khu = ghepKhu(t, nhoms).filter((k) => k.hien), co = (l: string) => khu.some((k) => k.loai === l);
+  const [dau, km, ban, moi, nuoc, chon] = await Promise.all([
+    dauNhom(khu.flatMap((k) => (k.loai === 'nhom' ? [k.nhom!] : []))),
+    co('km') ? dsMon({ km: true, kind: null, moi: 16 }).then((x) => x.ds) : [], co('ban-chay') ? banChay(16) : [], co('moi') ? moiVe(16) : [], dsMon({ kind: 'nuoc', moi: 16 }).then((x) => x.ds),
+    Promise.all(khu.map((k) => (k.loai === 'tu-chon' && k.ids?.length ? theoId(k.ids) : Promise.resolve([] as MonWeb[])))),
+  ]);
+  const hien = khu.map((k, i) => ({ ...k, id: `khu-${i}`, ds: k.loai === 'nhom' ? (dau.get(k.nhom!) ?? []) : k.loai === 'km' ? km : k.loai === 'ban-chay' ? ban : k.loai === 'moi' ? moi : k.loai === 'nuoc' ? nuoc : chon[i], link: k.loai === 'nhom' ? `/cho?nhom=${k.nhom}` : k.loai === 'km' ? '/cho?km=1' : k.loai === 'nuoc' ? '/nuoc' : k.loai === 'ban-chay' ? '/cho?sap=ban' : undefined })).filter((k) => k.ds.length);
+  const mau: ReactNode[] = t.bannerMau ? [
+    <Link key="a" className="w-bn w-ve do" href={nhoms.length ? '/cho' : '/nuoc'}><span><b className="so">Xuống tiệm chi, tiệm lên tới cửa</b><span>Giao tận căn hộ, phí giao {tien(cd.phiGiao)}{cd.mienPhiTu > 0 && `, miễn phí từ ${tien(cd.mienPhiTu)}`}</span><i>Mua ngay</i></span><span className="w-hinh" aria-hidden="true"><img src="/ve/banhmi.svg" alt="" style={{ left: '4%', bottom: '38%', width: '42%', rotate: '-58deg' }} /><img src="/ve/bongcai.svg" alt="" style={{ left: '34%', bottom: '48%', width: '36%' }} /><img src="/ve/sua.svg" alt="" style={{ right: '4%', bottom: '40%', width: '30%', rotate: '12deg' }} /><Gio co={300} /></span></Link>,
+    ...(nuoc.length ? [<Link key="b" className="w-bn w-ve hong" href="/nuoc"><span><b className="so">Nước và cà phê pha khi bạn đặt</b><span>Chọn đường, đá, topping cho từng ly, từ {tien(Math.min(...nuoc.map((m) => m.price)))}</span><i>Xem menu</i></span><span className="w-hinh ba" aria-hidden="true"><img src="/ve/ly.svg" alt="" /><img src="/ve/ly.svg" alt="" /><img src="/ve/ly.svg" alt="" /></span></Link>] : []),
+    ...(cd.tichDiem.bat ? [<Link key="c" className="w-bn w-ve kem" href="/tai-khoan"><span><b className="so">Mua càng quen, điểm càng dày</b><span>Cứ {tien(cd.tichDiem.dongMoiDiem)} được 1 điểm, 1 điểm trừ {tien(cd.tichDiem.giaTriDiem)}</span><i>Tạo tài khoản</i></span><span className="w-hinh hai" aria-hidden="true"><img src="/ve/cam.svg" alt="" /><img src="/ve/chuoi.svg" alt="" /><img src="/ve/trung.svg" alt="" /></span></Link>] : []),
+  ] : [];
+  const bn = [...t.banner.map((b, i) => <Anh key={`t${i}`} b={b} />), ...mau];
+  return <main className="w-chu-trang"><h1 className="an">{tt.ten}, tạp hóa giao tận căn hộ</h1>
+    {bn.length > 0 && <DaiBanner>{bn}</DaiBanner>}
+    {hien.length > 1 && <Cuon ten="Các khu hàng" lop="w-tab">{hien.map((k, i) => <li key={k.id}><a href={`#${k.id}`} className={i ? '' : 'dau'}>{k.ten}</a></li>)}</Cuon>}
+    {hien.map((k, i) => <KhuMon key={k.id} id={k.id} ten={k.ten} link={k.link} ds={k.ds} mau={k.loai === 'nuoc' ? 'hong' : MAU[i % MAU.length]} />)}
+    {!hien.length && <div className="o"><h2>Tiệm đang lên hàng</h2><p>Gọi <a href={`tel:${tt.sdt}`}>{tt.sdt}</a> để đặt trong lúc chờ.</p></div>}
+    <section className="w-nho"><div><h2>Tiệm chưa có món bạn cần?</h2><p>Ghi vào phần lời nhắn khi đặt hàng, hoặc gọi tiệm. Tiệm báo giá trước, bạn đồng ý rồi mới mua hộ.</p></div><a className="nut den to" href={`tel:${tt.sdt}`}>Gọi tiệm nhờ mua hộ</a></section>
+    <div id="cai-app"><CaiApp /></div></main>;
 }

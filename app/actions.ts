@@ -8,6 +8,7 @@ import { soatMau, type ThongTin } from '@/lib/hoa-don';
 import { canChuTiem, canDangNhap, dongPhien, moPhien } from '@/lib/phien';
 import { chay, moi, s, soN, type KQ } from '@/lib/hanh-dong';
 import { luuAnh } from '@/lib/kho-anh';
+import { soatTrangChu } from '@/lib/trang-chu';
 import { coMayChu } from '@/lib/moi-truong';
 import { cumTu, docBang, tuKhoa, xepTim, xepViTri } from '@/lib/doc-bang';
 
@@ -77,11 +78,30 @@ export async function luuHang(id: number | null, _: KQ, f: FormData): Promise<KQ
     const ten = s(f, 'categoryNew');
     if (ten) cat = (await db.q<{ id: number }>('insert into categories (name) values ($1) on conflict (name) do update set name=excluded.name returning id', [ten]))[0].id;
     const anh = f.get('image'), imageUrl = anh instanceof File && anh.size ? await luuAnh(anh) : s(f, 'imageUrl');
-    moiId = await nv.luuHang(db, id, { barcode: s(f, 'barcode'), name: s(f, 'name'), unit: s(f, 'unit'), brand: s(f, 'brand'), categoryId: cat, price: soN(f, 'price') ?? 0, cost: soN(f, 'cost') ?? 0, minStock: soN(f, 'minStock') ?? 0, imageUrl, description: s(f, 'description'), online: f.has('online'), active: f.has('active'), kind: ['nuoc', 'nguyen_lieu'].includes(s(f, 'kind')) ? (s(f, 'kind') as nv.Loai) : 'hang' }, soN(f, 'stock') ?? 0, u.id);
+    moiId = await nv.luuHang(db, id, { barcode: s(f, 'barcode'), name: s(f, 'name'), unit: s(f, 'unit'), brand: s(f, 'brand'), categoryId: cat, price: soN(f, 'price') ?? 0, cost: soN(f, 'cost') ?? 0, minStock: soN(f, 'minStock') ?? 0, imageUrl, description: s(f, 'description'), online: f.has('online'), active: f.has('active'), kind: ['nuoc', 'nguyen_lieu'].includes(s(f, 'kind')) ? (s(f, 'kind') as nv.Loai) : 'hang', ...(f.has('subgroup') ? { subgroup: s(f, 'subgroup') } : {}) }, soN(f, 'stock') ?? 0, u.id);
     moi();
   });
   if (!r.loi && !id) redirect(`/quan-ly/${['nuoc', 'nguyen_lieu'].includes(s(f, 'kind')) ? 'do-uong' : 'hang-hoa'}/${moiId}`);
   return r;
+}
+export async function datKhuyenMai(id: number | null, _: KQ, f: FormData): Promise<KQ> {
+  return chay(async () => {
+    await canChuTiem();
+    const pid = id ?? Number(s(f, 'id')), gia = soN(f, 'gia');
+    if (!pid) throw new nv.LoiNghiepVu('Chọn món trước.');
+    if (gia === null) throw new nv.LoiNghiepVu('Nhập giá khuyến mãi.');
+    await nv.datKhuyenMai(await getDb(), pid, gia, ngayVN(s(f, 'tu')), ngayVN(s(f, 'den'), true));
+    moi();
+    return 'Đã đặt giá khuyến mãi.';
+  });
+}
+export async function boKhuyenMai(id: number, _: KQ) { return chay(async () => { await canChuTiem(); await nv.datKhuyenMai(await getDb(), id, null, null, null); moi(); return 'Đã bỏ khuyến mãi.'; }); }
+// Trang chủ website
+export async function luuTrangChu(t: unknown) { return chay(async () => { await canChuTiem(); await nv.ghiCaiDat(await getDb(), 'trang_chu', soatTrangChu(t)); moi(); return 'Đã lưu trang chủ.'; }); }
+export async function taiAnh(f: FormData): Promise<{ loi: string } | { anh: string }> {
+  let anh = '';
+  const r = await chay(async () => { await canChuTiem(); const x = f.get('anh'); if (!(x instanceof File) || !x.size) throw new nv.LoiNghiepVu('Chọn một ảnh trước.'); anh = await luuAnh(x); });
+  return r.loi ? { loi: r.loi } : { anh };
 }
 export async function kiemKe(id: number, _: KQ, f: FormData) {
   return chay(async () => {
@@ -127,8 +147,8 @@ export async function huyPhieuNhap(id: number, _: KQ) { return chay(async () => 
 export async function traNcc(id: number, _: KQ, f: FormData) { return chay(async () => { await canChuTiem(); await nv.traNhaCungCap(await getDb(), id, soN(f, 'amount') ?? 0); moi(); return 'Đã ghi tiền trả.'; }); }
 
 // Đơn hàng
-const COT_MON = `p.id, p.name, p.unit, p.price, p.stock, p.image_url, p.barcode, p.kind, c.name nhom, (select to_char(min(l.expires_on),'YYYY-MM-DD') from lots l where l.product_id=p.id and l.qty > 0) han`;
-export type MonTim = { id: number; name: string; unit: string; price: number; cost: number; stock: number; image_url: string; barcode: string | null; kind: nv.Loai; nhom: string | null; han: string | null; tuyChon: nv.NhomTuyChon[] };
+const COT_MON = `p.id, p.name, p.unit, ${nv.GIA_BAN} price, p.price goc, p.stock, p.image_url, p.barcode, p.kind, c.name nhom, (select to_char(min(l.expires_on),'YYYY-MM-DD') from lots l where l.product_id=p.id and l.qty > 0) han`;
+export type MonTim = { id: number; name: string; unit: string; price: number; goc: number; cost: number; stock: number; image_url: string; barcode: string | null; kind: nv.Loai; nhom: string | null; han: string | null; tuyChon: nv.NhomTuyChon[] };
 async function kemTuyChon(r: MonTim[]) {
   const nuoc = r.filter((m) => m.kind === 'nuoc').map((m) => m.id), tc = nuoc.length ? await nv.docTuyChon(await getDb(), nuoc) : null;
   return r.map((m) => ({ ...m, tuyChon: tc?.get(m.id) ?? [] }));

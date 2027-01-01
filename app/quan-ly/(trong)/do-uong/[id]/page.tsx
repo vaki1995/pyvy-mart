@@ -3,10 +3,11 @@ import { notFound, redirect } from 'next/navigation';
 import { Anh } from '@/components/anh';
 import { CongThuc, type NL } from '@/components/cong-thuc';
 import { FormHang } from '@/components/form-hang';
+import { OKhuyenMai } from '@/components/khuyen-mai';
 import { KhoMotMon } from '@/components/lo-hang';
 import { getDb } from '@/lib/db';
 import { docCaiDat } from '@/lib/nghiep-vu';
-import { so, tien } from '@/lib/nhan';
+import { ngayVao, so, tien } from '@/lib/nhan';
 import { canDangNhap } from '@/lib/phien';
 
 export const metadata = { title: 'Đồ uống' };
@@ -29,5 +30,5 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     db.q<{ id: number; name: string; ct: { id: number; qty: number }[] }>(`select p.id, p.name, json_agg(json_build_object('id', r.ingredient_id, 'qty', r.qty) order by n.name) ct from products p join recipes r on r.product_id=p.id join products n on n.id=r.ingredient_id and n.active where p.id<>$1 group by p.id order by p.name`, [id]),
   ]);
   if (!chu) return <>{dau}<section className="o" style={{ maxWidth: 640 }}><div className="so">{tien(p.price)}</div><h2>Công thức một ly</h2>{ct.length ? ct.map((c) => { const m = nl.find((x) => x.id === c.id); return <div className="dong" key={c.id}><span>{m?.name}</span><b>{so(c.qty)} {m?.unit}</b></div>; }) : <p className="phu">Chủ tiệm chưa viết công thức.</p>}{p.method && <p style={{ whiteSpace: 'pre-wrap' }}>{p.method}</p>}</section></>;
-  return <>{dau}<div className="hai"><div className="cot"><CongThuc id={id} gia={p.price} nhoms={nhoms} dauNhom={chon.map((x) => x.id)} dauCt={ct} dauCach={p.method} dauNl={nl} mau={mau} /></div><div className="cot">{await form()}</div></div></>;
+  return <>{dau}<div className="hai"><div className="cot"><CongThuc id={id} gia={p.price} nhoms={nhoms} dauNhom={chon.map((x) => x.id)} dauCt={ct} dauCach={p.method} dauNl={nl} mau={mau} /></div><div className="cot">{await form()}<section className="o"><h2>Khuyến mãi</h2><OKhuyenMai id={id} gia={p.price} von={p.cost} dau={{ gia: p.sale_price, tu: ngayVao(p.sale_from), den: ngayVao(p.sale_to) }} key={`${p.sale_price}${p.sale_to}`} /></section></div></div></>;
 }

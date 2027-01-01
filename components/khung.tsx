@@ -9,7 +9,7 @@ type Muc = [string, string, boolean?];
 const NHOM: [string, Muc[]][] = [
   ['Bán', [['/quan-ly', 'Hôm nay'], ['/quan-ly/ban-hang', 'Bán hàng'], ['/quan-ly/don-hang', 'Đơn hàng'], ['/quan-ly/pha-che', 'Pha chế'], ['/quan-ly/doi-tra', 'Đổi trả'], ['/quan-ly/ca-lam', 'Ca làm']]],
   ['Hàng', [['/quan-ly/hang-hoa', 'Hàng hóa'], ['/quan-ly/do-uong', 'Đồ uống', true], ['/quan-ly/kho', 'Tồn kho'], ['/quan-ly/nhap-hang', 'Nhập hàng', true], ['/quan-ly/han-dung', 'Hạn dùng']]],
-  ['Khách', [['/quan-ly/web-app', 'Website và app'], ['/quan-ly/khach', 'Khách'], ['/quan-ly/tich-diem', 'Tích điểm', true], ['/quan-ly/voucher', 'Voucher', true]]],
+  ['Khách', [['/quan-ly/web-app', 'Website và app'], ['/quan-ly/khach', 'Khách'], ['/quan-ly/tich-diem', 'Tích điểm', true], ['/quan-ly/voucher', 'Voucher', true], ['/quan-ly/khuyen-mai', 'Khuyến mãi', true]]],
   ['Tiệm', [['/quan-ly/bao-cao', 'Báo cáo', true], ['/quan-ly/mau-in', 'Mẫu in', true], ['/quan-ly/cai-dat', 'Cài đặt', true]]],
 ];
 /** Khung trang quản lý. Màn bán hàng ẩn menu để dành chỗ cho quầy, bấm nút Menu để mở. */

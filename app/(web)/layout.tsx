@@ -1,11 +1,13 @@
 /* eslint-disable @next/next/no-img-element */
 import type { Metadata, Viewport } from 'next';
+import Link from 'next/link';
 import { GioHang } from '@/components/web/gio';
-import { Dau } from '@/components/web/khung';
+import { BenTrai, Dau } from '@/components/web/khung';
 import { getDb } from '@/lib/db';
 import { docThongTin } from '@/lib/don-in';
-import { dangMo, docCaiDat } from '@/lib/nghiep-vu';
-import { BAN_WEB } from '@/lib/web';
+import { khachWeb } from '@/lib/khach-phien';
+import { DANG_KM, dangMo, docCaiDat } from '@/lib/nghiep-vu';
+import { BAN_WEB, dsNhom } from '@/lib/web';
 import './web.css';
 
 export const dynamic = 'force-dynamic';
@@ -13,8 +15,12 @@ export const metadata: Metadata = { title: { default: "PyVy's Mart, tạp hóa g
 export const viewport: Viewport = { themeColor: '#E11F28', viewportFit: 'cover' };
 const sdt = (s: string) => s.replace(/^(\d{4})(\d{2})(\d{2})(\d{2})$/, '$1.$2.$3.$4');
 export default async function Layout({ children }: { children: React.ReactNode }) {
-  const db = await getDb(), [tt, cd, co] = await Promise.all([docThongTin(), docCaiDat(db), db.q(`select 1 from products p where ${BAN_WEB} and p.kind='hang' limit 1`)]);
-  return <GioHang><div className="web"><Dau coHang={co.length > 0} />{!cd.nhanDonWeb ? <p className="w-tin">Tiệm đang tạm ngưng nhận đơn trên mạng. Gọi {sdt(tt.sdt)} để đặt hàng.</p> : !dangMo(cd.gioTiem) && <p className="w-tin">Tiệm đã đóng cửa. Bạn cứ đặt, tiệm soạn đơn khi mở lại lúc {cd.gioTiem[0]}.</p>}
-    <div className="w-than">{children}</div>
-    <footer className="w-chan"><div className="w-hop"><img src="/brand/markw.svg" alt="" width={78} /><div><b>{tt.ten}</b><br />{tt.diaChi}<br />Tiệm mở {cd.gioTiem.join(' đến ')}, quầy nước {cd.gioNuoc.join(' đến ')}</div><div><a className="so" href={`tel:${tt.sdt}`}>{sdt(tt.sdt)}</a><br />Gọi hoặc nhắn Zalo{tt.sdtNuoc && tt.sdtNuoc !== tt.sdt && <><br />Đặt nước: <a href={`tel:${tt.sdtNuoc}`}>{sdt(tt.sdtNuoc)}</a></>}</div></div></footer></div></GioHang>;
+  const db = await getDb(), [tt, cd, nhoms, k, [co]] = await Promise.all([docThongTin(), docCaiDat(db), dsNhom(), khachWeb(), db.q<{ km: boolean; nuoc: boolean }>(`select exists (select 1 from products p where ${BAN_WEB} and ${DANG_KM}) km, exists (select 1 from products p where ${BAN_WEB} and p.kind='nuoc') nuoc`)]);
+  const c = { nhoms, coKm: co.km, coNuoc: co.nuoc };
+  return <GioHang><div className="web"><Dau {...c} sdt={tt.sdt} coDiem={cd.tichDiem.bat} khach={k && { points: k.points, verified: k.verified }} />{!cd.nhanDonWeb ? <p className="w-tin">Tiệm đang tạm ngưng nhận đơn trên mạng. Gọi {sdt(tt.sdt)} để đặt hàng.</p> : !dangMo(cd.gioTiem) && <p className="w-tin">Tiệm đã đóng cửa. Bạn cứ đặt, tiệm soạn đơn khi mở lại lúc {cd.gioTiem[0]}.</p>}
+    <div className="w-than"><BenTrai {...c} /><div className="w-noi-dung">{children}
+      <footer className="w-chan"><div><img src="/brand/logo4.svg" alt={tt.ten} width={170} /><p>{tt.diaChi}</p><p>Tiệm mở {cd.gioTiem.join(' đến ')}<br />Quầy nước {cd.gioNuoc.join(' đến ')}</p></div>
+        <div><b>Mua hàng</b>{nhoms.length > 0 && <Link href="/cho">Cả tiệm</Link>}{co.km && <Link href="/cho?km=1">Khuyến mãi</Link>}{co.nuoc && <Link href="/nuoc">Nước và cà phê</Link>}<Link href="/gio">Giỏ hàng</Link></div>
+        <div><b>Khách quen</b><Link href="/tai-khoan">Tài khoản và điểm</Link><Link href="/tai-khoan#don">Đơn đã mua</Link><Link href="/#cai-app">Cài app lên điện thoại</Link></div>
+        <div><b>Liên hệ</b><a href={`tel:${tt.sdt}`}>{sdt(tt.sdt)}</a>{tt.sdtNuoc && tt.sdtNuoc !== tt.sdt && <a href={`tel:${tt.sdtNuoc}`}>Đặt nước: {sdt(tt.sdtNuoc)}</a>}<span>Gọi hoặc nhắn Zalo</span></div></footer></div></div></div></GioHang>;
 }

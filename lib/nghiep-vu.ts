@@ -89,6 +89,9 @@ export const xepHang = (chiTieu: number, hang: Hang[]) => [...hang].reverse().fi
 // ---------- Tồn kho ----------
 type LoaiKho = 'nhap' | 'ban' | 'huy_don' | 'kiem_ke' | 'hao_hut' | 'dau_ky' | 'tra_hang';
 export const HOM_NAY = `(now() at time zone 'Asia/Ho_Chi_Minh')::date`;
+/** Món p đang trong thời gian khuyến mãi; GIA_BAN là giá khách trả lúc này. */
+export const DANG_KM = `(p.sale_price is not null and p.sale_price < p.price and (p.sale_from is null or p.sale_from <= now()) and (p.sale_to is null or p.sale_to > now()))`;
+export const GIA_BAN = `(case when ${DANG_KM} then p.sale_price else p.price end)`;
 /** Số hàng đã quá hạn của món p. Website không bán phần này. */
 export const QUA_HAN = `coalesce((select sum(l.qty) from lots l where l.product_id=p.id and l.qty > 0 and l.expires_on < ${HOM_NAY}),0)::int`;
 /** han: nhập thành lô có hạn. lot: trừ đúng lô này. */
@@ -164,7 +167,7 @@ export async function suaHan(db: Db, lot: number, han: string) {
 // ---------- Hàng hóa ----------
 export type MonHang = {
   barcode?: string | null; name: string; unit?: string; brand?: string; categoryId?: number | null; price: number; cost?: number;
-  minStock?: number; imageUrl?: string; description?: string; online?: boolean; active?: boolean; kind?: Loai;
+  minStock?: number; imageUrl?: string; description?: string; online?: boolean; active?: boolean; kind?: Loai; subgroup?: string;
 };
 export type Loai = 'hang' | 'nuoc' | 'nguyen_lieu';
 function soatHang(m: MonHang) {
@@ -181,12 +184,26 @@ export async function luuHang(db: Db, id: number | null, m: MonHang, tonDau: num
     if (id) {
       const r = await t.q('update products set barcode=$1,name=$2,unit=$3,brand=$4,category_id=$5,price=$6,cost=$7,min_stock=$8,image_url=$9,description=$10,online=$11,active=$12,updated_at=now() where id=$13 returning id', [...v, id]);
       if (!r.length) loi('Không tìm thấy món hàng.');
+      if (m.subgroup !== undefined) await t.q('update products set subgroup=$2 where id=$1', [id, m.subgroup.trim().slice(0, 60)]);
       return id;
     }
     const [r] = await t.q<{ id: number }>('insert into products (barcode,name,unit,brand,category_id,price,cost,min_stock,image_url,description,online,active,kind) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning id', [...v, m.kind ?? 'hang']);
+    if (m.subgroup) await t.q('update products set subgroup=$2 where id=$1', [r.id, m.subgroup.trim().slice(0, 60)]);
     if (tonDau) await ghiKho(t, r.id, tonDau, 'dau_ky', { user });
     return r.id;
   }).catch(trung);
+}
+
+/** Đặt giá khuyến mãi. gia null là bỏ khuyến mãi. */
+export async function datKhuyenMai(db: Db, id: number, gia: number | null, tu: Date | null, den: Date | null) {
+  if (gia !== null && (!Number.isInteger(gia) || gia <= 0)) loi('Giá khuyến mãi phải lớn hơn 0.');
+  if (gia !== null && den && den <= new Date()) loi('Ngày kết thúc đã qua.');
+  if (gia !== null && tu && den && tu >= den) loi('Ngày kết thúc phải sau ngày bắt đầu.');
+  return db.tx(async (t) => {
+    const p = (await khoaHang(t, [id])).get(id) ?? loi('Không tìm thấy món hàng.');
+    if (gia !== null && gia >= p.price) loi(`Giá khuyến mãi phải thấp hơn giá bán ${tien(p.price)}.`);
+    await t.q('update products set sale_price=$2, sale_from=$3, sale_to=$4, updated_at=now() where id=$1', [id, gia, gia === null ? null : tu, gia === null ? null : den]);
+  });
 }
 
 export type HangNhapNgoai = { sourceId: string; name: string; price: number; category?: string; barcode?: string; unit?: string; brand?: string; imageUrl?: string; description?: string; url?: string; stock?: number; cost?: number };
@@ -310,7 +327,7 @@ export type DonMoi = {
   token?: string; contactName?: string; contactPhone?: string; deliverWhen?: string; ifMissing?: string;
 };
 export type TuyChon = { id: number; nhom: string; ten: string; gia: number };
-type Mon = { id: number; name: string; price: number; cost: number; stock: number; active: boolean; online: boolean; kind: Loai };
+type Mon = { id: number; name: string; price: number; gia: number; cost: number; stock: number; active: boolean; online: boolean; kind: Loai };
 type Dong = { mon: Mon; qty: number; price: number; listPrice: number; cost: number; options: TuyChon[]; note: string };
 type KetQuaTinh = { subtotal: number; discount: number; surcharge: number; shippingFee: number; voucherId: number | null; voucherDiscount: number; pointsUsed: number; pointsDiscount: number; total: number; pointsEarned: number; returnCredit: number; due: number };
 type CotTuyChon = { product_id: number; group_id: number; nhom: string; min_pick: number; max_pick: number; id: number | null; ten: string; price: number; ingredient_id: number | null; ingredient_qty: number };
@@ -328,7 +345,7 @@ async function soanDong(t: Tx, items: DongDon[], khoa: boolean) {
     await t.q<{ product_id: number; ingredient_id: number; qty: number }>('select product_id, ingredient_id, qty from recipes where product_id = any($1::int[])', [ids]),
   ];
   const canKhoa = [...new Set([...ids, ...ct.map((c) => c.ingredient_id), ...cot.flatMap((c) => (c.ingredient_id ? [c.ingredient_id] : []))])];
-  const r = await t.q<Mon>(`select id, name, price, cost, stock, active, online, kind from products where id = any($1::int[]) order by id ${khoa ? 'for update' : ''}`, [canKhoa]);
+  const r = await t.q<Mon>(`select p.id, p.name, p.price, ${GIA_BAN} gia, p.cost, p.stock, p.active, p.online, p.kind from products p where p.id = any($1::int[]) order by p.id ${khoa ? 'for update' : ''}`, [canKhoa]);
   const hang = new Map(r.map((p) => [p.id, p])), dung = new Map<number, number>();
   const tru = (id: number, n: number) => dung.set(id, (dung.get(id) ?? 0) + n);
   const dong = items.map((i): Dong => {
@@ -346,8 +363,8 @@ async function soanDong(t: Tx, items: DongDon[], khoa: boolean) {
     if (mon.kind === 'nuoc') for (const c of ct) if (c.product_id === mon.id) lay(c.ingredient_id, c.qty);
     for (const c of duoc) if (c.ingredient_id) lay(c.ingredient_id, c.ingredient_qty);
     if (mon.kind === 'hang') { tru(mon.id, i.qty); cost += mon.cost; } else if (!coCongThuc) cost = mon.cost;
-    const listPrice = mon.price + duoc.reduce((a, c) => a + c.price, 0);
-    return { mon, qty: i.qty, price: i.price ?? listPrice, listPrice, cost, options: duoc.map((c) => ({ id: c.id!, nhom: c.nhom, ten: c.ten, gia: c.price })), note: (i.note ?? '').trim().slice(0, 200) };
+    const them = duoc.reduce((a, c) => a + c.price, 0), listPrice = mon.price + them;
+    return { mon, qty: i.qty, price: i.price ?? mon.gia + them, listPrice, cost, options: duoc.map((c) => ({ id: c.id!, nhom: c.nhom, ten: c.ten, gia: c.price })), note: (i.note ?? '').trim().slice(0, 200) };
   });
   return { dong, hang, dung };
 }

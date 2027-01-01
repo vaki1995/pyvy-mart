@@ -6,7 +6,7 @@ import { chay, moi, s, type KQ } from '@/lib/hanh-dong';
 import { dongPhienKhach, khachWeb, moPhienKhach } from '@/lib/khach-phien';
 import { bam, dung } from '@/lib/mat-khau';
 import * as nv from '@/lib/nghiep-vu';
-import { theoId, type MonWeb } from '@/lib/web';
+import { dsMon, theoId, type MonWeb } from '@/lib/web';
 
 export type DongGui = { id: number; qty: number; options: number[]; note: string };
 export type XemGio = { mon: MonWeb[]; tinh: { subtotal: number; shippingFee: number; voucherDiscount: number; pointsDiscount: number; total: number; pointsEarned: number } | null; loi: string };
@@ -65,3 +65,8 @@ export async function dangNhapKhach(_: KQ, f: FormData): Promise<KQ> {
   redirect('/tai-khoan');
 }
 export async function dangXuatKhach() { await dongPhienKhach(); redirect('/tai-khoan'); }
+/** Gợi ý khi khách đang gõ ô tìm. */
+export async function goiY(q: string): Promise<{ id: number; name: string; price: number; anh: string; kind: string }[]> {
+  const k = String(q ?? '').trim().slice(0, 60);
+  return k.length < 2 ? [] : (await dsMon({ q: k, kind: null, moi: 7 })).ds.map((m) => ({ id: m.id, name: m.name, price: m.price, anh: m.image_url, kind: m.kind }));
+}

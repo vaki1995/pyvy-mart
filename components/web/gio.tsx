@@ -4,7 +4,7 @@ import type { MonWeb } from '@/lib/web';
 import { chuTuyChon, giaTuyChon, macDinh, thieu, TuyChon } from '../quay/tuy-chon';
 import { Hop } from '../hop';
 import { tien } from '@/lib/nhan';
-import { Gio } from './hinh';
+import { Icon } from './hinh';
 
 export type DongGio = { uid: string; id: number; name: string; unit: string; gia: number; anh: string; kind: string; max: number; qty: number; chon: number[]; chu: string; note: string };
 type Ctx = { san: boolean; ds: DongGio[]; so: number; them: (m: MonWeb, chon?: number[], note?: string, qty?: number) => void; themDong: (d: Omit<DongGio, 'uid'>[]) => void; doi: (uid: string, o: Partial<DongGio>) => void; bo: (uid: string) => void; xoa: () => void };
@@ -35,9 +35,9 @@ export function ChonMon({ mon, dong }: { mon: MonWeb; dong: () => void }) {
     <div className="hang dinh" style={{ flexWrap: 'nowrap' }}><Sl n={qty} max={20} ten={mon.name} doi={setQty} /><button type="button" className="nut to" style={{ flex: 1 }} disabled={!!t} onClick={() => { g.them(mon, chon, note.trim(), qty); dong(); }}>{t ? `Chọn ${t.name.toLowerCase()}` : `Thêm vào giỏ, ${tien((mon.price + giaTuyChon(mon.tuyChon, chon)) * qty)}`}</button></div></Hop>;
 }
 export function Sl({ n, max, ten, doi, nho }: { n: number; max: number; ten: string; doi: (n: number) => void; nho?: boolean }) { return <span className="sl"><button type="button" aria-label={`Bớt ${ten}`} disabled={n <= (nho ? 0 : 1)} onClick={() => doi(n - 1)}>−</button><b aria-live="polite">{n}</b><button type="button" aria-label={`Thêm ${ten}`} disabled={n >= max} onClick={() => doi(n + 1)}>+</button></span>; }
-/** Nút giỏ trên từng món: bấm để thêm, số trong giỏ hiện ngay trên nút. */
+/** Nút Mua trên từng món. Đã có trong giỏ thì thành nút tăng giảm ngay tại chỗ. */
 export function NutThem({ mon, lon }: { mon: MonWeb; lon?: boolean }) {
-  const g = useGio(), [mo, setMo] = useState(false), co = g.ds.filter((d) => d.id === mon.id).reduce((a, d) => a + d.qty, 0), het = mon.kind === 'hang' && co >= mon.stock;
-  const bam = () => (mon.tuyChon.length ? setMo(true) : g.them(mon));
-  return <>{lon ? <button type="button" className="nut to" disabled={het} onClick={bam}>{het ? 'Bạn đã lấy hết số còn lại' : mon.tuyChon.length ? 'Chọn và thêm vào giỏ' : co ? `Thêm nữa, đang có ${co}` : 'Thêm vào giỏ'}</button> : <button type="button" className="w-them" data-co={co > 0 || undefined} aria-label={`Thêm ${mon.name} vào giỏ${co ? `, đang có ${co}` : ''}`} disabled={het} onClick={bam}><Gio co={50} /><span>{co || '+'}</span></button>}{mo && <ChonMon mon={mon} dong={() => setMo(false)} />}</>;
+  const g = useGio(), [mo, setMo] = useState(false), dong = g.ds.filter((d) => d.id === mon.id), co = dong.reduce((a, d) => a + d.qty, 0), chon = mon.tuyChon.length > 0, max = mon.kind === 'hang' ? mon.stock : 99, d = dong.at(-1);
+  return <>{co > 0 && !chon && d ? <div className={`w-mua ${lon ? 'lon' : ''}`} data-co><button type="button" aria-label={`Bớt ${mon.name}`} onClick={() => (d.qty > 1 ? g.doi(d.uid, { qty: d.qty - 1 }) : g.bo(d.uid))}>−</button><b aria-live="polite">{co}</b><button type="button" aria-label={`Thêm ${mon.name}`} disabled={co >= max} onClick={() => g.doi(d.uid, { qty: d.qty + 1 })}>+</button></div>
+    : <button type="button" className={`w-mua ${lon ? 'lon' : ''}`} aria-label={`${chon ? 'Chọn' : 'Mua'} ${mon.name}${co ? `, đang có ${co}` : ''}`} onClick={() => (chon ? setMo(true) : g.them(mon))}><Icon ten="xe" co={lon ? 22 : 18} />{chon ? (co ? `Chọn thêm (${co})` : 'Chọn mua') : 'Mua'}</button>}{mo && <ChonMon mon={mon} dong={() => setMo(false)} />}</>;
 }
