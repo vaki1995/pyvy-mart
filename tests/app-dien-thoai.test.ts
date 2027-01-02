@@ -1,4 +1,4 @@
-import { createRequire } from 'node:module';
+import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
 vi.mock('server-only', () => ({}));
 import { migrate, openEmbedded } from '../lib/db';
@@ -14,5 +14,6 @@ it('app ở cửa hàng ứng dụng không bày bia rượu, không giấu nh�
   expect(an).toEqual(mon.filter((x) => x[3]).map((x) => x[0]).sort());
 }, 30000);
 
-const docDiaChi: (s: string) => string = (() => { const m = { exports: {} as never }; new Function('module', createRequire(import.meta.url)('node:fs').readFileSync('dien-thoai/www/dia-chi.js', 'utf8'))(m); return (m.exports as { docDiaChi: (s: string) => string }).docDiaChi; })();
+const ma = /<script id="dia-chi">([\s\S]*?)<\/script>/.exec(readFileSync('dien-thoai/www/index.html', 'utf8'))![1];
+const docDiaChi = new Function(`${ma}; return docDiaChi;`)() as (s: string) => string;
 it.each([['192.168.1.20', 'http://192.168.1.20:3000'], ['http://192.168.1.20:3001/quan-ly', 'http://192.168.1.20:3001'], ['pyvymart.vn', 'https://pyvymart.vn'], ['http://pyvymart.vn/x', 'https://pyvymart.vn'], ['192.168.1', ''], ['may-tiem', 'http://may-tiem:3000'], ['javascript:alert(1)', ''], ['x@evil.com', '']])('địa chỉ tiệm %s', (a, b) => expect(docDiaChi(a)).toBe(b));
