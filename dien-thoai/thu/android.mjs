@@ -12,7 +12,7 @@ async function js(goi, bieu) {
   const t = (await (await fetch('http://127.0.0.1:9333/json')).json()).find((x) => x.type === 'page'), w = new WebSocket(t.webSocketDebuggerUrl);
   try {
     await new Promise((ok, loi) => { w.onopen = ok; w.onerror = () => loi(new Error('ws')); });
-    return await new Promise((ok, loi) => { const h = setTimeout(() => loi(new Error('js quá lâu')), 15000); w.onmessage = (e) => { const r = JSON.parse(e.data); if (r.id !== 1) return; clearTimeout(h); if (r.result?.exceptionDetails) loi(new Error(r.result.exceptionDetails.exception?.description)); else ok(r.result.result.value); }; w.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: bieu, awaitPromise: true, returnByValue: true } })); });
+    return await new Promise((ok, loi) => { const h = setTimeout(() => loi(new Error('js quá lâu')), 15000); w.onmessage = (e) => { const r = JSON.parse(e.data); if (r.id !== 1) return; clearTimeout(h); if (r.result?.exceptionDetails) loi(new Error(r.result.exceptionDetails.exception?.description)); else ok(r.result.result.value); }; w.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: bieu, awaitPromise: true, userGesture: true, returnByValue: true } })); });
   } finally { w.close(); }
 }
 const dien = (chon, v) => `(()=>{const i=document.querySelector(${JSON.stringify(chon)});Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(i,${JSON.stringify(v)});i.dispatchEvent(new Event('input',{bubbles:true}));})()`;
@@ -28,8 +28,9 @@ if (Number(sh('getprop ro.build.version.sdk')) >= 37) { await nghi(3000); chup('
 await doi('trang chủ', () => js(K, `location.origin===${JSON.stringify(MAY)}&&document.body.innerText.includes('Sữa tươi')`)); await nghi(2500); chup('khach-2-trang-chu');
 ok('ẩn bia rượu', !(await js(K, `document.documentElement.innerHTML.includes('Bia thử nghiệm')`)));
 ok('nhận ra đang ở trong app', await js(K, `navigator.standalone===true&&!!window.Capacitor.Plugins.Tiem`));
-await js(K, `void(location.href='/cho')`); await doi('danh sách hàng', () => js(K, `location.pathname==='/cho'&&document.readyState==='complete'`)); await nghi(1500); chup('khach-3-hang');
+await js(K, `void document.querySelector('nav a[href="/cho"]').click()`); await doi('danh sách hàng', () => js(K, `location.pathname==='/cho'&&document.readyState==='complete'`)); await nghi(1500); chup('khach-3-hang');
 sh('input keyevent 4'); await doi('nút quay lại', () => js(K, `location.pathname==='/'`)); ok('nút quay lại của điện thoại', true);
+sh('input keyevent 4'); await nghi(1500); sh('input keyevent 4'); await doi('thu app khi hết trang', () => !sh('dumpsys activity activities | grep -i resumed').includes(K), 10); ok('hết trang thì thu app lại', true); sh(`am start -W -n ${K}/vn.pyvymart.app.MainActivity`); await doi('mở lại app', () => js(K, `location.pathname==='/'`));
 await js(K, `void(location.href='/tai-khoan')`); await doi('tài khoản', () => js(K, `document.body.innerText.includes('Đổi địa chỉ tiệm')`)); chup('khach-4-tai-khoan');
 await moApp(Q, 'quanly');
 await doi('đăng nhập', () => js(Q, `!!document.querySelector('[name=username]')&&document.readyState==='complete'`)); await nghi(1500); chup('quanly-2-dang-nhap');

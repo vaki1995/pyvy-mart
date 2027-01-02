@@ -25,7 +25,7 @@
     } else if (a.target === '_blank') a.removeAttribute('target');
   }, true);
   // Trang đăng nhập có nút đổi địa chỉ tiệm, chỉ ở bản cho phép đổi. Đợi trang dựng xong mới thêm, để không vướng React.
-  addEventListener('load', async () => {
+  const xong = async () => {
     const t = await tiem()?.trangThai().catch(() => null);
     if (!t || t.coDinh || location.origin !== t.diaChi) return;
     const n = document.createElement('button');
@@ -37,5 +37,6 @@
       n.style.cssText = `position:fixed;z-index:9;left:50%;transform:translateX(-50%);bottom:calc(${location.pathname === '/tai-khoan' ? 78 : 20}px + env(safe-area-inset-bottom));padding:10px 16px;border:0;border-radius:99px;background:#181818;color:#fff;font:600 14px system-ui;white-space:nowrap`;
       if (!n.isConnected) document.body.append(n);
     }, 800);
-  });
+  };
+  if (document.readyState === 'complete') void xong(); else addEventListener('load', xong);
 })();

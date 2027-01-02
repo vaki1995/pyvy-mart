@@ -6,6 +6,7 @@ import android.net.Uri;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.util.Base64;
+import android.webkit.WebView;
 import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -32,21 +33,41 @@ public class TiemPlugin extends Plugin {
         return CO_DINH ? BuildConfig.DIA_CHI : c.getSharedPreferences("tiem", Context.MODE_PRIVATE).getString("diaChi", "");
     }
 
+    private boolean canChen = false;
+
     @Override
     public void load() {
-        String vo = docVo();
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
-            WebViewCompat.addDocumentStartJavaScript(bridge.getWebView(), vo, Collections.singleton("*"));
+            WebViewCompat.addDocumentStartJavaScript(bridge.getWebView(), docVo(), Collections.singleton("*"));
         } else {
-            bridge.addWebViewListener(
-                new WebViewListener() {
-                    @Override
-                    public void onPageStarted(android.webkit.WebView w) {
-                        w.evaluateJavascript(vo, null);
-                    }
-                }
-            );
+            canChen = true;
         }
+    }
+
+    /** WebView cũ không chạy được mã trước trang, nên chèn khi trang bắt đầu và khi trang hiện ra. */
+    @Override
+    protected void handleOnStart() {
+        if (!canChen) return;
+        canChen = false;
+        String vo = docVo();
+        bridge.addWebViewListener(
+            new WebViewListener() {
+                @Override
+                public void onPageStarted(WebView w) {
+                    w.evaluateJavascript(vo, null);
+                }
+
+                @Override
+                public void onPageCommitVisible(WebView w, String url) {
+                    w.evaluateJavascript(vo, null);
+                }
+
+                @Override
+                public void onPageLoaded(WebView w) {
+                    w.evaluateJavascript(vo, null);
+                }
+            }
+        );
     }
 
     private String docVo() {

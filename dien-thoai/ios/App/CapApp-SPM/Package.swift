@@ -11,15 +11,13 @@ let package = Package(
             targets: ["CapApp-SPM"])
     ],
     dependencies: [
-        .package(name: "capacitor-ios", path: "symlinks/capacitor-ios"),
-        .package(name: "CapacitorApp", path: "../../../node_modules/@capacitor/app")
+        .package(name: "capacitor-ios", path: "symlinks/capacitor-ios")
     ],
     targets: [
         .target(
             name: "CapApp-SPM",
             dependencies: [
-                .product(name: "Capacitor", package: "capacitor-ios"),
-                .product(name: "CapacitorApp", package: "CapacitorApp")
+                .product(name: "Capacitor", package: "capacitor-ios")
             ]
         )
     ]

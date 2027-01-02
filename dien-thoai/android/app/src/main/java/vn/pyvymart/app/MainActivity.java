@@ -5,6 +5,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import com.getcapacitor.BridgeActivity;
@@ -38,6 +39,17 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(TiemPlugin.class);
         super.onCreate(diaChi.equals(luuLanTruoc(savedInstanceState)) ? savedInstanceState : null);
         EdgeToEdge.enable(this);
+        // Nút quay lại: về trang trước, hết trang thì thu app lại mà không mất giỏ hàng.
+        getOnBackPressedDispatcher().addCallback(
+            this,
+            new OnBackPressedCallback(true) {
+                @Override
+                public void handleOnBackPressed() {
+                    if (bridge != null && bridge.getWebView().canGoBack()) bridge.getWebView().goBack();
+                    else moveTaskToBack(true);
+                }
+            }
+        );
         // Từ Android 17, app phải xin phép mới nối được máy trong cùng wifi.
         if (Build.VERSION.SDK_INT >= 37 && trongTiem(diaChi) && checkSelfPermission(MANG_TRONG_TIEM) != PackageManager.PERMISSION_GRANTED) {
             xinMang.launch(MANG_TRONG_TIEM);
