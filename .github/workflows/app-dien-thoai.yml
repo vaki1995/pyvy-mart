@@ -1,0 +1,61 @@
+# Đóng gói và chạy thử app Android, iOS. Không ký và không phát hành: khóa ký nằm ngoài kho mã.
+name: App điện thoại
+on:
+  push:
+    branches: ['claude/project-thread-5hge80']
+    paths: ['dien-thoai/**', '.github/workflows/app-dien-thoai.yml']
+  workflow_dispatch:
+concurrency: { group: 'app-dien-thoai-${{ github.ref }}', cancel-in-progress: true }
+permissions: { contents: read }
+env: { NEXT_TELEMETRY_DISABLED: '1' }
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix: { api: ['30', '36'] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - name: Cho phép KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Tiệm mẫu và app, làm song song
+        run: |
+          (npm ci && npm run build && PYVY_DU_LIEU=/tmp/tiem npx tsx dien-thoai/thu/gieo.ts) > /tmp/web.txt 2>&1 & W=$!
+          cd dien-thoai && npm ci && npx cap sync android && cd android && ./gradlew --console=plain assembleDebug
+          wait $W || { cat /tmp/web.txt; exit 1; }
+      - name: Chạy thử trên máy ảo
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim
+          script: bash dien-thoai/thu/android.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'android-${{ matrix.api }}', path: chup/, if-no-files-found: ignore }
+  ios:
+    runs-on: xcode-27
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: '**/package-lock.json' }
+      - name: Tiệm mẫu và khung app
+        run: |
+          (npm ci && npm run build && PYVY_DU_LIEU=/tmp/tiem npx tsx dien-thoai/thu/gieo.ts) > /tmp/web.txt 2>&1 & W=$!
+          cd dien-thoai && npm ci && npx cap sync ios
+          wait $W || { cat /tmp/web.txt; exit 1; }
+      - name: Đóng gói và chạy thử trên iPhone ảo
+        run: bash dien-thoai/thu/ios.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ios, path: chup/, if-no-files-found: ignore }

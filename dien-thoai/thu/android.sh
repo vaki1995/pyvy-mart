@@ -1,0 +1,6 @@
+set -euo pipefail
+PYVY_DU_LIEU=/tmp/tiem nohup npx next start -p 3000 > /tmp/may.txt 2>&1 &
+for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
+for l in khach quanly; do adb install -r dien-thoai/android/app/build/outputs/apk/$l/debug/app-$l-debug.apk; done
+adb shell settings put global window_animation_scale 0
+TAT_MAY='pkill -f next-server' node dien-thoai/thu/android.mjs http://10.0.2.2:3000 chup || { adb logcat -d -t 300 | grep -iE 'capacitor|chromium|AndroidRuntime' | tail -60; exit 1; }
