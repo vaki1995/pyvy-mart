@@ -28,8 +28,7 @@ jobs:
         run: |
           (npm ci && npm run build && PYVY_DU_LIEU=/tmp/tiem npx tsx dien-thoai/thu/gieo.ts) > /tmp/web.txt 2>&1 & W=$!
           cd dien-thoai && npm ci
-          # Thử đúng bản phát hành, chỉ mở thêm cổng gỡ lỗi để điều khiển được WebView.
-          node -e "const f='capacitor.config.json',c=JSON.parse(fs.readFileSync(f));c.android={webContentsDebuggingEnabled:true};fs.writeFileSync(f,JSON.stringify(c))"
+          # Thử đúng bản phát hành: máy ảo google_apis luôn mở cổng gỡ lỗi WebView, nên không cần bản debug.
           npx cap sync android && cd android && ./gradlew --console=plain assembleRelease
           wait $W || { cat /tmp/web.txt; exit 1; }
       - name: Chạy thử trên máy ảo
