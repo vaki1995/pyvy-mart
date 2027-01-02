@@ -47,7 +47,11 @@ Nhập lại cùng nguồn không đụng tới giá bán, giá vốn và tồn 
 
 **Không đưa dữ liệu, ảnh hàng hóa, thông tin khách hay mật khẩu vào kho mã này.** Ảnh lấy từ website khác chỉ để làm mẫu; thay ảnh của tiệm hoặc xin phép trước khi dùng công khai.
 
-## App
+## App Android và iOS
+
+Hai app nằm trong `dien-thoai/`: app cho khách và app quản lý. Cách đóng gói và đăng lên cửa hàng: [docs/app-dien-thoai.md](docs/app-dien-thoai.md).
+
+## App cài từ trình duyệt
 
 Website và trang quản lý đều cài được thành app (PWA) từ trình duyệt. Muốn cài trên điện thoại thì hệ thống phải chạy trên địa chỉ `https://`, xem [docs/dua-len-mang.md](docs/dua-len-mang.md).
 
