@@ -1,5 +1,6 @@
 import SwiftUI
 import Capacitor
+import WebKit
 
 public struct CapacitorView: UIViewControllerRepresentable {
     public func makeUIViewController(context: Context) -> CAPBridgeViewController {
@@ -35,5 +36,32 @@ class TiemViewController: CAPBridgeViewController {
             fatalError("Thiếu public/vo.js, chạy npx cap sync ios")
         }
         webView?.configuration.userContentController.addUserScript(WKUserScript(source: vo, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        guard !daCho, let w = webView else { return }
+        daCho = true
+        let vong = UIActivityIndicatorView(style: .large)
+        vong.center = CGPoint(x: w.bounds.midX, y: w.bounds.midY)
+        vong.autoresizingMask = [.flexibleTopMargin, .flexibleBottomMargin, .flexibleLeftMargin, .flexibleRightMargin]
+        vong.startAnimating()
+        w.addSubview(vong)
+        cho(w, vong, 40)
+    }
+
+    private var daCho = false
+
+    /// Chờ tối đa 12 giây rồi báo chưa mở được, vì máy của tiệm đang tắt thì điện thoại có thể chờ cả phút.
+    private func cho(_ w: WKWebView, _ vong: UIView, _ con: Int) {
+        w.evaluateJavaScript("location.href !== 'about:blank' && !!document.body") { [weak self, weak w] r, _ in
+            guard let self, let w else { return }
+            if r as? Bool == true { return vong.removeFromSuperview() }
+            if con == 0, let loi = self.bridge?.config.errorPathURL {
+                w.stopLoading()
+                w.load(URLRequest(url: loi))
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.cho(w, vong, con - 1) }
+        }
     }
 }

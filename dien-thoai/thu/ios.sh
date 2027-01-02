@@ -25,5 +25,5 @@ xem ios-khach-2-trang-chu $K -diaChi "$MAY"
 xem ios-khach-3-hang $K -diaChi "$MAY" -trangDau /cho
 xem ios-khach-4-tai-khoan $K -diaChi "$MAY" -trangDau /tai-khoan
 xem ios-quanly-1-dang-nhap $Q -diaChi "$MAY"
-pkill -f next-server
-xem ios-quanly-2-mat-noi $Q -diaChi "$MAY"
+xem ios-quanly-2-mat-noi $Q -diaChi http://10.255.255.1:3000
+sleep 6; xcrun simctl io "$D" screenshot chup/ios-quanly-2-mat-noi.png

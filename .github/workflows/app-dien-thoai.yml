@@ -5,7 +5,6 @@ on:
     branches: ['claude/project-thread-5hge80']
     paths: ['dien-thoai/**', '.github/workflows/app-dien-thoai.yml']
   workflow_dispatch:
-concurrency: { group: 'app-dien-thoai-${{ github.ref }}', cancel-in-progress: true }
 permissions: { contents: read }
 env: { NEXT_TELEMETRY_DISABLED: '1' }
 jobs:

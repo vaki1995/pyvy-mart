@@ -6,7 +6,12 @@ import android.net.Uri;
 import android.print.PrintAttributes;
 import android.print.PrintManager;
 import android.util.Base64;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.widget.FrameLayout;
+import android.widget.ProgressBar;
 import androidx.core.content.FileProvider;
 import androidx.webkit.WebViewCompat;
 import androidx.webkit.WebViewFeature;
@@ -44,29 +49,52 @@ public class TiemPlugin extends Plugin {
         }
     }
 
-    /** WebView cũ không chạy được mã trước trang, nên chèn khi trang bắt đầu và khi trang hiện ra. */
+    /** Chờ tối đa chừng này rồi báo chưa mở được, vì máy của tiệm đang tắt thì điện thoại có thể chờ vài phút. */
+    private static final long CHO_MS = 12_000;
+    private ProgressBar vong;
+    private boolean daHien = false;
+    private boolean daNghe = false;
+
     @Override
     protected void handleOnStart() {
-        if (!canChen) return;
-        canChen = false;
-        String vo = docVo();
+        if (daNghe) return;
+        daNghe = true;
+        String vo = canChen ? docVo() : null;
+        WebView web = bridge.getWebView();
+        vong = new ProgressBar(getActivity());
+        ((ViewGroup) getActivity().findViewById(android.R.id.content)).addView(vong, new FrameLayout.LayoutParams(-2, -2, Gravity.CENTER));
         bridge.addWebViewListener(
             new WebViewListener() {
+                // WebView cũ không chạy được mã trước trang, nên chèn khi trang bắt đầu và khi trang hiện ra.
+                private void chen(WebView w) {
+                    if (vo != null) w.evaluateJavascript(vo, null);
+                }
+
                 @Override
                 public void onPageStarted(WebView w) {
-                    w.evaluateJavascript(vo, null);
+                    chen(w);
                 }
 
                 @Override
                 public void onPageCommitVisible(WebView w, String url) {
-                    w.evaluateJavascript(vo, null);
+                    daHien = true;
+                    vong.setVisibility(View.GONE);
+                    chen(w);
                 }
 
                 @Override
                 public void onPageLoaded(WebView w) {
-                    w.evaluateJavascript(vo, null);
+                    chen(w);
                 }
             }
+        );
+        web.postDelayed(
+            () -> {
+                if (daHien || getActivity().isDestroyed()) return;
+                web.stopLoading();
+                web.loadUrl(bridge.getErrorUrl());
+            },
+            CHO_MS
         );
     }
 
