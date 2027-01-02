@@ -4,7 +4,8 @@ mkdir -p chup; xcodebuild -version
 PYVY_DU_LIEU=/tmp/tiem nohup npx next start -p 3000 > /tmp/may.txt 2>&1 &
 for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
 IP=$(ipconfig getifaddr en0 || echo 127.0.0.1); MAY="http://$IP:3000"; echo "$MAY"
-D=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(x["udid"] for k,v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in k for x in v if x["name"].startswith("iPhone")))')
+# Chọn iPhone thường: máy gập có hai màn hình nên lệnh chụp đòi chỉ rõ màn hình.
+read -r D TEN < <(xcrun simctl list devices available -j | python3 -c 'import json,re,sys; print(next(x["udid"]+" "+x["name"] for k,v in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS" in k for x in v if re.fullmatch(r"iPhone \d+( Pro)?( Max)?", x["name"])))'); echo "$TEN"
 cd dien-thoai/ios/App
 # Hai app chung mã nguồn nên dùng chung chỗ dịch, app thứ hai chỉ mất ít phút.
 goi() { echo "$(date +%T) $*"; xcodebuild -quiet -project App.xcodeproj -scheme App -derivedDataPath /tmp/xc CODE_SIGNING_ALLOWED=NO "$@"; }
