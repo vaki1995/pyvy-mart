@@ -41,7 +41,7 @@ jobs:
           script: bash dien-thoai/thu/android.sh
       - name: Ảnh thu nhỏ trong nhật ký
         if: always()
-        run: python3 dien-thoai/thu/anh-nho.py
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q pillow && /tmp/v/bin/python dien-thoai/thu/anh-nho.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'android-${{ matrix.api }}', path: chup/, if-no-files-found: ignore }
@@ -61,7 +61,7 @@ jobs:
         run: bash dien-thoai/thu/ios.sh
       - name: Ảnh thu nhỏ trong nhật ký
         if: always()
-        run: python3 dien-thoai/thu/anh-nho.py
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip install -q pillow && /tmp/v/bin/python dien-thoai/thu/anh-nho.py
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: ios, path: chup/, if-no-files-found: ignore }

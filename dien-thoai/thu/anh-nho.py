@@ -1,6 +1,5 @@
 """Ghép ảnh chụp thành một ảnh nhỏ rồi in ra nhật ký, để xem nhanh mà không cần tải cả gói."""
-import base64, glob, subprocess, sys
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "--break-system-packages", "pillow"], check=True)
+import base64, glob
 from PIL import Image
 f = sorted(glob.glob("chup/*.png"))
 if f:

@@ -8,8 +8,8 @@ async function doi(viec, f, giay = 60) { let l; for (let i = 0; i < giay; i++) {
 /** Chạy JavaScript trong WebView của app qua cổng gỡ lỗi (chỉ bản debug có). */
 async function js(goi, bieu) {
   const pid = sh(`pidof ${goi}`).trim(); if (!pid) throw new Error('app chưa chạy');
-  adb('forward', 'tcp:9333', `localabstract:webview_devtools_remote_${pid}`);
-  const t = (await (await fetch('http://127.0.0.1:9333/json')).json()).find((x) => x.type === 'page'), w = new WebSocket(t.webSocketDebuggerUrl);
+  const cong = 9300 + (Number(pid) % 500); adb('forward', `tcp:${cong}`, `localabstract:webview_devtools_remote_${pid}`);
+  const t = (await (await fetch(`http://127.0.0.1:${cong}/json`)).json()).find((x) => x.type === 'page'), w = new WebSocket(t.webSocketDebuggerUrl);
   try {
     await new Promise((ok, loi) => { w.onopen = ok; w.onerror = () => loi(new Error('ws')); });
     return await new Promise((ok, loi) => { const h = setTimeout(() => loi(new Error('js quá lâu')), 15000); w.onmessage = (e) => { const r = JSON.parse(e.data); if (r.id !== 1) return; clearTimeout(h); if (r.result?.exceptionDetails) loi(new Error(r.result.exceptionDetails.exception?.description)); else ok(r.result.result.value); }; w.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: bieu, awaitPromise: true, userGesture: true, returnByValue: true } })); });
