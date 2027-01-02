@@ -5,7 +5,7 @@ const [, , MAY = 'http://10.0.2.2:3000', RA = 'chup'] = process.argv, adb = (...
 const nghi = (ms) => new Promise((r) => setTimeout(r, ms)), chup = (t) => fs.writeFileSync(`${RA}/${t}.png`, adb('exec-out', 'screencap', '-p'));
 fs.mkdirSync(RA, { recursive: true });
 async function doi(viec, f, giay = 60) { let l; for (let i = 0; i < giay; i++) { try { const r = await f(); if (r) return r; } catch (e) { l = e; } await nghi(1000); } chup('loi'); throw new Error(`Chờ quá lâu: ${viec}. ${l ?? ''}`); }
-/** Chạy JavaScript trong WebView của app qua cổng gỡ lỗi (chỉ bản debug có). */
+/** Chạy JavaScript trong WebView của app qua cổng gỡ lỗi (chỉ bản chạy thử mở cổng này). */
 async function js(goi, bieu) {
   const pid = sh(`pidof ${goi}`).trim(); if (!pid) throw new Error('app chưa chạy');
   const cong = 9300 + (Number(pid) % 500); adb('forward', `tcp:${cong}`, `localabstract:webview_devtools_remote_${pid}`);

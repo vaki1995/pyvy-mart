@@ -1,7 +1,7 @@
 set -euo pipefail
 PYVY_DU_LIEU=/tmp/tiem nohup npx next start -p 3000 > /tmp/may.txt 2>&1 &
 for i in $(seq 60); do curl -sf -o /dev/null http://localhost:3000/ && break; sleep 1; done
-for l in khach quanly; do adb install -r dien-thoai/android/app/build/outputs/apk/$l/debug/app-$l-debug.apk; done
+for l in khach quanly; do adb install -r dien-thoai/android/app/build/outputs/apk/$l/release/app-$l-release.apk; done
 # Máy ảo chậm hay hiện hộp "Pixel Launcher không phản hồi" đè lên app và nuốt phím quay lại.
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put global window_animation_scale 0

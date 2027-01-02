@@ -1,1 +1,0 @@
--keep class vn.pyvymart.app.TiemPlugin { *; }
