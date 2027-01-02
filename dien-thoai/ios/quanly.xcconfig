@@ -1,0 +1,6 @@
+// App quản lý. Dùng: xcodebuild -xcconfig ../quanly.xcconfig ...
+MA_APP = vn.pyvymart.quanly
+TEN_APP = PyVy Quản lý
+HINH_APP = AppIconQuanLy
+LOAI_APP = quanly
+TRANG_DAU = /quan-ly

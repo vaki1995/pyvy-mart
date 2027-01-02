@@ -1,0 +1,8 @@
+{
+  "appId": "vn.pyvymart.khach",
+  "appName": "PyVy's Mart",
+  "webDir": "www",
+  "backgroundColor": "#F8F9F6",
+  "server": { "errorPath": "index.html" },
+  "plugins": { "SystemBars": { "style": "LIGHT" } }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "pyvy-dien-thoai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vỏ app Android và iOS của PyVy's Mart",
+  "scripts": {
+    "dong-bo": "cap sync",
+    "hinh": "node hinh.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/ios": "^9.2.1"
+  }
+}

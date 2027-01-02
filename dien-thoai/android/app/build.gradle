@@ -1,0 +1,74 @@
+apply plugin: 'com.android.application'
+
+// Địa chỉ website của tiệm. Để trống thì app hỏi địa chỉ khi mở (bản dùng thử).
+def diaChi = (project.findProperty('diaChi') ?: '').toString().replaceAll('/+$', '')
+if (diaChi && !(diaChi ==~ /https:\/\/[^\/\s]+/)) throw new GradleException('diaChi phải có dạng https://ten-mien')
+def soBan = (project.findProperty('soBan') ?: '1').toString().toInteger()
+// Khóa ký nằm ngoài kho mã: -Pkhoa=<đường dẫn tới khoa.properties>
+def khoaFile = project.findProperty('khoa')
+def khoa = new Properties()
+if (khoaFile) new File(khoaFile.toString()).withInputStream { khoa.load(it) }
+
+android {
+    namespace = "vn.pyvymart.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    buildFeatures { buildConfig = true; resValues = true }
+    defaultConfig {
+        minSdkVersion rootProject.ext.minSdkVersion
+        targetSdkVersion rootProject.ext.targetSdkVersion
+        versionCode soBan
+        versionName "1.0.${soBan}"
+    }
+    flavorDimensions = ["app"]
+    productFlavors {
+        khach {
+            dimension "app"
+            applicationId "vn.pyvymart.khach"
+            resValue "string", "app_name", "\"PyVy's Mart\""
+            buildConfigField "String", "LOAI", '"khach"'
+            buildConfigField "String", "TRANG_DAU", '"/"'
+            buildConfigField "String", "DIA_CHI", "\"${diaChi}\""
+            manifestPlaceholders = [choHttp: diaChi ? "false" : "true"]
+        }
+        // App quản lý luôn cho đổi địa chỉ, vì máy ở tiệm có thể chạy trong wifi riêng.
+        quanly {
+            dimension "app"
+            applicationId "vn.pyvymart.quanly"
+            resValue "string", "app_name", "\"PyVy Quản lý\""
+            buildConfigField "String", "LOAI", '"quanly"'
+            buildConfigField "String", "TRANG_DAU", '"/quan-ly"'
+            buildConfigField "String", "DIA_CHI", '""'
+            manifestPlaceholders = [choHttp: "true"]
+        }
+    }
+    sourceSets {
+        if (!diaChi) khach.manifest.srcFile 'src/mang/AndroidManifest.xml'
+        quanly.manifest.srcFile 'src/mang/AndroidManifest.xml'
+    }
+    signingConfigs {
+        if (khoaFile) {
+            phatHanh {
+                storeFile new File(new File(khoaFile.toString()).parentFile, khoa['storeFile'])
+                storePassword khoa['storePassword']
+                keyAlias khoa['keyAlias']
+                keyPassword khoa['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // Không có khóa thì ký bằng khóa thử, chỉ để chạy trên máy ảo; cửa hàng không nhận bản này.
+            signingConfig khoaFile ? signingConfigs.phatHanh : signingConfigs.debug
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.appcompat:appcompat:$rootProject.ext.androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$rootProject.ext.androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$rootProject.ext.coreSplashScreenVersion"
+    implementation "androidx.webkit:webkit:$rootProject.ext.androidxWebkitVersion"
+    implementation project(':capacitor-android')
+}
+
+apply from: 'capacitor.build.gradle'
