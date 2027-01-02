@@ -23,6 +23,11 @@ async function moApp(goi, ten) {
 }
 const K = 'vn.pyvymart.khach', Q = 'vn.pyvymart.quanly', ket = [];
 const ok = (t, x) => { ket.push([!!x, t]); console.log(x ? 'ok ' : 'SAI', t); };
+const wv = Number(/versionName=(\d+)/.exec(sh('dumpsys package com.google.android.webview'))?.[1] ?? 999); console.log('WebView', wv);
+if (wv < 111) { // máy quá cũ: app phải nói rõ cần cập nhật, chứ không mở trang hỏng
+  sh(`am start -W -n ${K}/vn.pyvymart.app.MainActivity`); await nghi(5000); chup('may-cu'); sh('uiautomator dump /sdcard/u.xml');
+  ok('máy cũ được nhắc cập nhật', sh('cat /sdcard/u.xml').includes('Android System WebView')); process.exit(ket[0][0] ? 0 : 1);
+}
 await moApp(K, 'khach');
 if (Number(sh('getprop ro.build.version.sdk')) >= 37) { await nghi(3000); chup('khach-1b-xin-quyen'); for (const g of [K, Q]) sh(`pm grant ${g} android.permission.ACCESS_LOCAL_NETWORK`); sh(`am force-stop ${K}`); sh(`am start -W -n ${K}/vn.pyvymart.app.MainActivity`); }
 await doi('trang chủ', () => js(K, `location.origin===${JSON.stringify(MAY)}&&document.body.innerText.includes('Sữa tươi')`)); await nghi(2500); chup('khach-2-trang-chu');
@@ -35,7 +40,7 @@ await js(K, `void(location.href='/tai-khoan')`); await doi('tài khoản', () =>
 await moApp(Q, 'quanly');
 await doi('đăng nhập', () => js(Q, `!!document.querySelector('[name=username]')&&document.readyState==='complete'`)); await nghi(1500); chup('quanly-2-dang-nhap');
 await js(Q, `${dien('[name=username]', 'chu')};${dien('[name=password]', 'thu-nghiem-1')};void setTimeout(()=>document.querySelector('[name=password]').form.requestSubmit(),50)`);
-await doi('trang hôm nay', () => js(Q, `location.pathname==='/quan-ly'`)); await nghi(2500); chup('quanly-3-hom-nay'); ok('đăng nhập quản lý', true);
+await doi('trang hôm nay', () => js(Q, `location.pathname==='/quan-ly'&&document.body.innerText.includes('Hôm nay ở tiệm')`)); await nghi(2500); chup('quanly-3-hom-nay'); ok('đăng nhập quản lý', true);
 await js(Q, `void(location.href='/quan-ly/bao-cao')`); await doi('báo cáo', () => js(Q, `!!document.querySelector('a[href*="api/bao-cao"]')&&document.readyState==='complete'`));
 await js(Q, `void document.querySelector('a[href*="api/bao-cao"]').click()`); await doi('bảng chia sẻ', () => /ChooserActivity|ResolverActivity|intentresolver/i.test(sh('dumpsys activity activities | grep -i resumed'))); chup('quanly-4-chia-se-bao-cao'); ok('chia sẻ file báo cáo', true);
 sh('input keyevent 4'); await nghi(1500); await js(Q, `void window.print()`); await doi('màn hình in', () => /printspooler/i.test(sh('dumpsys activity activities | grep -i resumed'))); await nghi(3000); chup('quanly-5-in'); ok('mở màn hình in', true);

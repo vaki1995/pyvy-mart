@@ -1,13 +1,18 @@
 package vn.pyvymart.app;
 
+import android.content.ActivityNotFoundException;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.webkit.WebView;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.appcompat.app.AlertDialog;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.CapConfig;
 import org.json.JSONException;
@@ -50,6 +55,14 @@ public class MainActivity extends BridgeActivity {
                 }
             }
         );
+        if (webViewCu()) {
+            new AlertDialog.Builder(this)
+                .setTitle("Cần cập nhật điện thoại")
+                .setMessage("Phần hiển thị trang web trên máy này đã cũ nên app chạy không đúng. Bấm Cập nhật để cập nhật Android System WebView, rồi mở lại app.")
+                .setPositiveButton("Cập nhật", (d, w) -> capNhatWebView())
+                .setNegativeButton("Để sau", null)
+                .show();
+        }
         // Từ Android 17, app phải xin phép mới nối được máy trong cùng wifi.
         if (Build.VERSION.SDK_INT >= 37 && trongTiem(diaChi) && checkSelfPermission(MANG_TRONG_TIEM) != PackageManager.PERMISSION_GRANTED) {
             xinMang.launch(MANG_TRONG_TIEM);
@@ -60,6 +73,27 @@ public class MainActivity extends BridgeActivity {
     public void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString("diaChi", TiemPlugin.diaChi(this));
+    }
+
+    /** Hệ thống của tiệm cần trình duyệt Chrome 111 trở lên. */
+    private static boolean webViewCu() {
+        PackageInfo p = WebView.getCurrentWebViewPackage();
+        if (p == null || p.versionName == null || "com.huawei.webview".equals(p.packageName)) return false;
+        try {
+            return Integer.parseInt(p.versionName.split("\\.")[0]) < 111;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private void capNhatWebView() {
+        PackageInfo p = WebView.getCurrentWebViewPackage();
+        String goi = p == null ? "com.google.android.webview" : p.packageName;
+        try {
+            startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=" + goi)));
+        } catch (ActivityNotFoundException e) {
+            // Máy không có cửa hàng hay trình duyệt nào.
+        }
     }
 
     private static String luuLanTruoc(Bundle b) {
