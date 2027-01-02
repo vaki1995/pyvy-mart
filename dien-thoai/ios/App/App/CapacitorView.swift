@@ -16,11 +16,15 @@ class TiemViewController: CAPBridgeViewController {
         let d = super.instanceDescriptor()
         d.errorPath = "index.html"
         d.appendedUserAgentString = "PyVyApp/" + Tiem.loai
-        if !Tiem.diaChi.isEmpty {
-            d.serverURL = Tiem.diaChi
-            d.appStartPath = Tiem.trangDau
-        }
+        if !Tiem.diaChi.isEmpty { d.serverURL = Tiem.diaChi }
         return d
+    }
+
+    /// Không dùng appStartPath: Capacitor tắt luôn app khi trong gói không có file trùng tên, như /quan-ly.
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        guard Tiem.trangDau != "/", let u = URL(string: Tiem.diaChi + Tiem.trangDau), u.host != nil else { return }
+        webView?.load(URLRequest(url: u))
     }
 
     override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
@@ -29,7 +33,13 @@ class TiemViewController: CAPBridgeViewController {
         return c
     }
 
+    private var chanLoi: ChanLoi?
+
     override func capacitorDidLoad() {
+        if let goc = webView?.navigationDelegate as? NSObject & WKNavigationDelegate {
+            chanLoi = ChanLoi(goc)
+            webView?.navigationDelegate = chanLoi
+        }
         bridge?.registerPluginInstance(TiemPlugin())
         webView?.allowsBackForwardNavigationGestures = true
         guard let url = Bundle.main.url(forResource: "vo", withExtension: "js", subdirectory: "public"), let vo = try? String(contentsOf: url, encoding: .utf8) else {
@@ -63,5 +73,28 @@ class TiemViewController: CAPBridgeViewController {
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { self.cho(w, vong, con - 1) }
         }
+    }
+}
+
+/// Capacitor hiện trang báo lỗi cả khi một trang chỉ bị thay bằng trang khác, như khi khách bấm nhanh hai lần. Bỏ qua các trường hợp đó.
+private final class ChanLoi: NSObject, WKNavigationDelegate {
+    private let goc: NSObject & WKNavigationDelegate
+
+    init(_ goc: NSObject & WKNavigationDelegate) { self.goc = goc }
+
+    override func responds(to s: Selector!) -> Bool { super.responds(to: s) || goc.responds(to: s) }
+    override func forwardingTarget(for s: Selector!) -> Any? { goc }
+
+    private func chiBiThay(_ e: Error) -> Bool {
+        let e = e as NSError
+        return (e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled) || (e.domain == "WebKitErrorDomain" && e.code == 102)
+    }
+
+    func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) {
+        if !chiBiThay(e) { goc.webView?(w, didFail: n, withError: e) }
+    }
+
+    func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) {
+        if !chiBiThay(e) { goc.webView?(w, didFailProvisionalNavigation: n, withError: e) }
     }
 }

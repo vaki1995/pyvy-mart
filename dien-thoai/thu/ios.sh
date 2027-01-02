@@ -19,7 +19,13 @@ echo "$(date +%T) xong đóng gói"
 cd ../../..
 for l in khach quanly; do echo "$l: $(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' -c 'Print CFBundleDisplayName' /tmp/$l.xcarchive/Products/Applications/App.app/Info.plist | tr '\n' ' ')"; done
 xcrun simctl bootstatus "$D" -b | tail -1; echo "$(date +%T) máy ảo đã mở"
-xem() { xcrun simctl terminate "$D" "$2" 2>/dev/null || true; xcrun simctl launch "$D" "$2" "${@:3}"; sleep "${CHO:-12}"; xcrun simctl io "$D" screenshot "chup/$1.png"; }
+# Chụp xong phải còn chạy: app tự tắt thì ảnh chỉ là màn hình chính của iPhone.
+HONG=0
+xem() {
+  xcrun simctl terminate "$D" "$2" 2>/dev/null || true
+  local p; p=$(xcrun simctl launch "$D" "$2" "${@:3}" | sed 's/.*: //'); sleep "${CHO:-12}"; xcrun simctl io "$D" screenshot "chup/$1.png"
+  if kill -0 "$p" 2>/dev/null; then echo "ok  $1"; else echo "SAI $1: app đã tự tắt"; HONG=1; fi
+}
 K=vn.pyvymart.khach; Q=vn.pyvymart.quanly
 xcrun simctl install "$D" /tmp/khach.app
 xcrun simctl install "$D" /tmp/quanly.app
@@ -30,3 +36,4 @@ xem ios-khach-4-tai-khoan $K -diaChi "$MAY" -trangDau /tai-khoan
 xem ios-quanly-1-dang-nhap $Q -diaChi "$MAY"
 xem ios-quanly-2-mat-noi $Q -diaChi http://10.255.255.1:3000
 sleep 6; xcrun simctl io "$D" screenshot chup/ios-quanly-2-mat-noi.png
+exit $HONG
